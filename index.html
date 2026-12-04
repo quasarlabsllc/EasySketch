@@ -849,7 +849,16 @@ function buildPool() {
 }
 
 // ---------- online state ----------
-let NS = null, R = null, role = null, code = "", me = rand(), myName = "", myLang = "en";
+// One player ID per browser tab, kept for the life of the tab. Rejoining from the same tab
+// updates the same player instead of adding a second one.
+function getPlayerId() {
+  try {
+    let v = sessionStorage.getItem("es_player_id");
+    if (!v) { v = rand(); sessionStorage.setItem("es_player_id", v); }
+    return v;
+  } catch (e) { return rand(); }
+}
+let NS = null, R = null, role = null, code = "", me = getPlayerId(), myName = "", myLang = "en";
 let S = null, seqSeen = -1, recvAt = 0, lastWordNo = -1, lastFxId = -1, lastNoticeId = -1;
 let seq = 0;
 let myWordInfo = null;
