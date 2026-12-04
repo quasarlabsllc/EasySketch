@@ -71,6 +71,18 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lane .player{flex:none;margin-bottom:8px;cursor:pointer}
 .lane .player.empty{cursor:default}
 .roleline{text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:16px;padding:9px 12px;margin:8px 0}
+.place{display:flex;gap:14px}
+.pcol{flex:1;min-width:0;background:#f4f6fc;border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;transition:background .2s}
+.pcol h4{margin:0;text-align:center;font-size:.95rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.sq{background:var(--tile);border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 4px 0 #c2cbe6;min-height:92px}
+.sq .av{font-size:2.4rem;line-height:1.1}
+.sq b{display:block;font-size:1rem;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sq span{font-size:.8rem;font-weight:700;color:var(--ink2)}
+.plus{font-size:2rem;font-weight:900;line-height:1;border:3px dashed #aab7dc;background:#fff;color:var(--ink2);border-radius:18px;padding:12px;cursor:pointer}
+.plus:disabled{opacity:.35;cursor:default}
+#placeBox.flash .pcol{background:#ffd0d0}
+body.wide #stage.placing #cv,body.wide #stage.placing .tools{display:none}
+body.wide #stage.placing{display:block}
 @keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-90px);opacity:0}}
 #flash{position:fixed;inset:0;background:#e35d5d;opacity:0;pointer-events:none;z-index:15}
 .flashing{animation:flash .8s}
@@ -190,6 +202,11 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
   <!-- stage: playing, reveal, free draw -->
   <div id="stage" class="hidden">
     <div class="card hidden" id="roundBoard"></div>
+
+    <div class="card hidden" id="placePanel">
+      <div id="placeBox" class="place"></div>
+      <p class="muted" id="placeMsg" style="text-align:center;margin:10px 0 0"></p>
+    </div>
 
     <div class="card hidden" id="readyPanel">
       <div class="row" style="align-items:center">
@@ -903,6 +920,7 @@ async function connect() {
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
   R.on("ready", d => { if (role === "host" && playerOf(d.from)) castVote("ready", d.from); });
   R.on("skipvote", d => { if (role === "host" && playerOf(d.from)) castVote("skip", d.from); });
+  R.on("move", d => { if (role === "host" && playerOf(d.from)) castMove(d.from, d.side); });
   return true;
 }
 function showNote(k) {
@@ -1055,6 +1073,7 @@ $("startBtn").onclick = () => {
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
   if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
   buildQueue();
+  randomPlace();
   startReady();
 };
 $("freeBtn").onclick = () => {
@@ -1077,41 +1096,89 @@ $("againBtn").onclick = () => {
 };
 
 // ---------- host: rounds ----------
-// Pre-game: nothing runs until everyone presses Ready. A majority pressing Skip picks a random drawer.
+// Pre-game placement: players move themselves between Draw and Guess, then press Ready.
+const AVATARS = ["🦊", "🐸", "🐼", "🐯", "🐨", "🐙", "🦄", "🐧", "🐵", "🐰", "🐶", "🦉"];
+const avatarOf = id => AVATARS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
+let lastBlockSeen = 0;
 function startReady() {
   savedThisRound = false;
   S.phase = "ready";
   S.ready = {};
   S.skipVotes = {};
   S.reveal = null;
+  S.placeWarn = "";
+  H.readyDeadline = null;
+  H.blocks = 0;
+  H.randomAt = null;
   myWordInfo = null;
+  broadcast(); render();
+}
+function randomPlace() {
+  const ids = S.players.map(p => p.id);
+  const pick = ids[Math.floor(Math.random() * ids.length)];
+  S.drawers = [pick];
+  S.drawerId = pick;
+  H.blocks = 0;
+  H.randomAt = null;
+  S.placeWarn = "";
+}
+function castMove(id, side) {
+  if (!S || S.phase !== "ready") return;
+  const drawers = S.drawers || [];
+  const isDraw = drawers.includes(id);
+  if (side === "draw" && !isDraw) {
+    S.drawers = S.turnMode === "rotate" ? drawers.concat([id]) : [id];
+  } else if (side === "guess" && isDraw) {
+    const rest = drawers.filter(x => x !== id && playerOf(x));
+    if (!rest.length) { blockMove(id); return; }
+    S.drawers = rest;
+  } else {
+    return;
+  }
+  if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
+  H.blocks = 0; H.randomAt = null; S.placeWarn = "";
+  broadcast(); render();
+}
+function blockMove(id) {
+  H.blocks = (H.blocks || 0) + 1;
+  S.blockN = (S.blockN || 0) + 1;
+  S.blockId = id;
+  if (H.blocks >= 3) { H.randomAt = Date.now() + 5000; S.placeWarn = "Players will be placed at random in 5 seconds."; }
   broadcast(); render();
 }
 function castVote(kind, id) {
   if (!S || S.phase !== "ready") return;
-  const key = kind === "ready" ? "ready" : "skipVotes";
-  S[key] = S[key] || {};
-  S[key][id] = true;
+  if (kind === "ready") {
+    S.ready = S.ready || {};
+    S.ready[id] = true;
+    if (!H.readyDeadline) H.readyDeadline = Date.now() + 15000;
+  } else {
+    S.skipVotes = S.skipVotes || {};
+    S.skipVotes[id] = true;
+  }
   checkReady();
   broadcast(); render();
+}
+function beginGame() {
+  H.readyDeadline = null;
+  if (!drawerList().includes(S.drawerId)) S.drawerId = drawerList()[0] || me;
+  H.roundEnd = Date.now() + ROUND_MS;
+  S.roundLeft = ROUND_MS / 1000;
+  beginWord();
 }
 function checkReady() {
   if (role !== "host" || !S || S.phase !== "ready") return;
   const n = S.players.length;
-  if (n && S.players.every(p => S.ready && S.ready[p.id])) {
-    if (!drawerList().includes(S.drawerId)) S.drawerId = drawerList()[0] || me;
-    H.roundEnd = Date.now() + ROUND_MS;
-    S.roundLeft = ROUND_MS / 1000;
-    beginWord();
-    return;
-  }
+  const now = Date.now();
+  if (H.readyDeadline) S.readyLeft = Math.max(0, (H.readyDeadline - now) / 1000);
+  if (n && (S.players.every(p => S.ready && S.ready[p.id]) || (H.readyDeadline && now >= H.readyDeadline))) { beginGame(); return; }
+  if (H.randomAt && now >= H.randomAt) { randomPlace(); broadcast(); render(); }
   const votes = S.players.filter(p => S.skipVotes && S.skipVotes[p.id]).length;
   if (n && votes * 2 > n) {
-    const pick = S.players[Math.floor(Math.random() * n)].id;
-    if (S.turnMode === "rotate") S.drawerId = drawerList().length ? drawerList()[Math.floor(Math.random() * drawerList().length)] : pick;
-    else { S.drawers = [pick]; S.drawerId = pick; }
+    randomPlace();
     S.skipVotes = {};
     S.ready = {};
+    H.readyDeadline = null;
     broadcast(); render();
   }
 }
@@ -1331,13 +1398,19 @@ function render() {
   $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
   if (phase === "lobby" || phase === "free" || phase === "over") $("timer").textContent = "";
+  $("placePanel").classList.toggle("hidden", phase !== "ready");
+  $("stage").classList.toggle("placing", phase === "ready");
   if (phase === "ready") {
     const readyN = S.players.filter(p => S.ready && S.ready[p.id]).length;
     const voteN = S.players.filter(p => S.skipVotes && S.skipVotes[p.id]).length;
-    $("readyText").textContent = (S.drawerId === me ? "You draw first. " : "") + readyN + " of " + S.players.length + " ready · " + voteN + " voting skip (a majority picks a random drawer)";
+    let t = readyN + " of " + S.players.length + " ready";
+    if (S.readyLeft && readyN) t += " · " + Math.ceil(S.readyLeft) + "s to ready";
+    t += " · " + voteN + " voting skip";
+    $("readyText").textContent = t;
     $("readyBtn").disabled = !!(S.ready && S.ready[me]);
     $("readyBtn").textContent = S.ready && S.ready[me] ? "Ready ✓" : "Ready";
     $("skipVoteBtn").disabled = !!(S.skipVotes && S.skipVotes[me]);
+    renderPlace();
   }
   if (phase === "lobby") {
     $("codeShow").textContent = code;
@@ -1440,6 +1513,30 @@ function renderBoard() {
   const head = my >= 0 ? "You: " + rows[my].pts + " pts · " + rows[my].words + " words · #" + (my + 1) + " of " + rows.length : "";
   $("roundBoard").innerHTML = "<div style=\"font-weight:900\">" + esc(head) + "</div>" + rows.map((r, i) =>
     "<div>" + (i + 1) + ". " + esc(r.p.name) + (r.p.id === me ? " (you)" : "") + " — " + r.pts + " pts · " + r.words + " words" + (r.p.id === S.drawerId ? " · drawing" : "") + "</div>").join("");
+}
+function renderPlace() {
+  const drawers = S.drawers || [];
+  const left = S.players.filter(p => drawers.includes(p.id));
+  const right = S.players.filter(p => !drawers.includes(p.id));
+  const sq = p => "<div class=\"sq\"><div class=\"av\">" + avatarOf(p.id) + "</div><b>" + esc(p.name) + (p.id === me ? " (you)" : "") + "</b><span>" + LANG_NAME[p.lang] + "</span></div>";
+  const iDraw = drawers.includes(me);
+  $("placeBox").innerHTML =
+    "<div class=\"pcol\"><h4>Draw</h4>" + left.map(sq).join("") + "<button class=\"plus\" data-side=\"draw\"" + (iDraw ? " disabled" : "") + ">+</button></div>" +
+    "<div class=\"pcol\"><h4>Guess</h4>" + right.map(sq).join("") + "<button class=\"plus\" data-side=\"guess\"" + (!iDraw ? " disabled" : "") + ">+</button></div>";
+  $("placeBox").querySelectorAll(".plus").forEach(b => {
+    b.onclick = () => {
+      const side = b.dataset.side;
+      if (role === "host") castMove(me, side); else R.emit("move", { from: me, side });
+    };
+  });
+  if (S.blockN && S.blockN !== lastBlockSeen) {
+    lastBlockSeen = S.blockN;
+    if (S.blockId === me) {
+      $("placeBox").classList.add("flash");
+      setTimeout(() => $("placeBox").classList.remove("flash"), 900);
+    }
+  }
+  $("placeMsg").textContent = S.placeWarn || (iDraw ? "Tap + under Guess to switch sides." : "Tap + under Draw to switch sides.");
 }
 function renderLog() {
   const rows = (S.log || []).slice().reverse().slice(0, 12).map(x => {
