@@ -99,7 +99,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
       <button id="joinBtn" class="alt fit">Join</button>
     </div>
     <div style="margin-top:10px"><button id="freeMenuBtn" class="alt big">Free Draw (solo)</button></div>
-    <p class="muted" style="margin:10px 2px 0">Up to 3 players. If you use different languages, the game switches to Mixed Language automatically.</p>
+    <p class="muted" style="margin:10px 2px 0">Up to 4 players. If you use different languages, the game switches to Mixed Language automatically.</p>
   </div>
 
   <div class="card">
@@ -553,7 +553,7 @@ const WORDS = RAW.trim().split("\n").map(l => {
 
 // ---------- helpers ----------
 const ROUND_MS = 180000;
-const MAX_PLAYERS = 3;
+const MAX_PLAYERS = 4;
 const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
   .replace(/[.!?]+$/, "").replace(/^(a|an|the)\s+/, "").replace(/\s+/g, " ");
 function lev(a, b) {
