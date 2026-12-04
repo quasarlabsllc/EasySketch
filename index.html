@@ -796,8 +796,12 @@ const nameOf = id => { const p = playerOf(id); return p ? p.name : "Partner"; };
 const langOf = id => { const p = playerOf(id); return p ? p.lang : "en"; };
 const playerLangs = () => [...new Set(S.players.map(p => p.lang))];
 // The drawer passes to the next player in join order after every word.
+function drawerList() {
+  return S.players.map(p => p.id).filter(id => (S.drawers || []).includes(id));
+}
 function nextDrawer() {
-  const ids = S.players.map(p => p.id);
+  const ids = drawerList();
+  if (!ids.length) return S.drawerId;
   return ids[(ids.indexOf(S.drawerId) + 1) % ids.length];
 }
 
@@ -873,7 +877,7 @@ $("createBtn").onclick = async () => {
     if (!await connect()) return;
     S = {
       hostId: me, players: [{ id: me, name: myName, lang: myLang }],
-      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], turnMode: "one",
+      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], turnMode: "one", drawers: [me],
       drawerId: me, roundLeft: 180, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
       reveal: null, fx: null, ranked: true, notice: null, seq: 0
     };
@@ -917,7 +921,7 @@ $("freeMenuBtn").onclick = async () => {
     S = {
       hostId: me, players: [{ id: me, name: myName, lang: myLang }],
       mode: "free", sameLang: myLang, phase: "free", score: 0, words: 0, log: [],
-      drawerId: me, roundLeft: 0, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
+      drawers: [me], drawerId: me, roundLeft: 0, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
       reveal: null, fx: null, ranked: false, notice: null, seq: 0
     };
     H = { fxId: 0, noticeId: 0, pool: [], used: new Set(), answers: {}, schedule: {}, revealed: {} };
@@ -977,9 +981,11 @@ function hostTick() {
   const goneIds = S.players.filter(p => p.id !== me && now - (H.seen[p.id] || 0) > 20000).map(p => p.id);
   if (goneIds.length) {
     S.players = S.players.filter(p => !goneIds.includes(p.id));
+    S.drawers = (S.drawers || []).filter(id => !goneIds.includes(id));
+    if (!S.drawers.length) S.drawers = [me];
     applyAutoMode();
     if (goneIds.includes(S.drawerId)) {
-      S.drawerId = me;
+      S.drawerId = drawerList()[0] || me;
       if (S.phase === "playing") { startWord(); return; }
     }
   }
@@ -989,6 +995,7 @@ function hostTick() {
 $("turnBtn").onclick = () => {
   if (role !== "host") return;
   S.turnMode = S.turnMode === "rotate" ? "one" : "rotate";
+  if (S.turnMode === "one") { S.drawers = [drawerList()[0] || S.drawerId]; S.drawerId = S.drawers[0]; }
   broadcast(); render();
 };
 
@@ -1000,7 +1007,10 @@ $("startBtn").onclick = () => {
   S.ranked = picked.size === 0;
   S.phase = "playing";
   S.score = 0; S.words = 0; S.log = [];
-  if (S.turnMode === "rotate") S.drawerId = S.hostId;
+  S.drawers = drawerList();
+  if (!S.drawers.length) S.drawers = [S.hostId];
+  if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
+  if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
   H.used = new Set();
   H.roundEnd = Date.now() + ROUND_MS;
   startWord();
@@ -1233,25 +1243,37 @@ function render() {
   if (phase === "lobby") {
     $("codeShow").textContent = code;
     let html = S.players.map((p, i) => {
-      const draws = S.turnMode !== "rotate" && p.id === S.drawerId;
-      return "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (i === 0 ? " · host" : "") + (draws ? " · draws" : "") + "</span></div>";
+      const draws = (S.drawers || []).includes(p.id);
+      return "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (i === 0 ? " · host" : "") + (draws ? " · draws" : " · guesses") + "</span></div>";
     }).join("");
     if (S.players.length < 2) html += "<div class=\"player empty\"><b>Waiting…</b><span>for partner</span></div>";
     $("playersBox").innerHTML = html;
     $("playersBox").querySelectorAll("[data-id]").forEach(el => {
       el.onclick = () => {
-        if (role !== "host" || S.turnMode === "rotate") return;
-        S.drawerId = el.dataset.id;
+        if (role !== "host") return;
+        const id = el.dataset.id;
+        if (S.turnMode !== "rotate") {
+          S.drawers = [id]; S.drawerId = id;
+        } else {
+          const cur = S.drawers || [];
+          if (cur.includes(id)) {
+            if (cur.length === 1) return; // keep at least one drawer
+            S.drawers = cur.filter(x => x !== id);
+            if (S.drawerId === id) S.drawerId = S.drawers[0];
+          } else {
+            S.drawers = cur.concat([id]);
+          }
+        }
         broadcast(); render();
       };
     });
     $("modeLine").textContent = S.players.length > 1
       ? S.players.length + " players · " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
       : "";
-    $("turnBtn").textContent = S.turnMode === "rotate" ? "Turns: everyone takes a turn drawing" : "Turns: one person draws the whole round";
+    $("turnBtn").textContent = S.turnMode === "rotate" ? "Mode: take turns drawing" : "Mode: one drawer for the whole round";
     $("lobbyText").textContent = isHost
       ? (S.players.length > 1
-          ? (S.turnMode === "rotate" ? "Ready when you are." : "Tap a player to choose who draws, then start.")
+          ? (S.turnMode === "rotate" ? "Tap players to mark who draws. The drawers take turns; everyone else guesses." : "Tap a player to choose the drawer. Everyone else guesses.")
           : "Share this code with your partner.")
       : "Waiting for the host to start…";
     $("hostCtl").classList.toggle("hidden", !isHost);
