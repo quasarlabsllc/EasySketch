@@ -48,8 +48,8 @@ label{display:block;font-size:.9rem;font-weight:800;color:var(--ink);margin-bott
 .appbar .stat{text-align:center;min-width:70px}
 .appbar .stat b{display:block;font-size:1.25rem;font-weight:900}
 .appbar .stat span{font-size:.7rem;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
-.players{display:flex;gap:8px;margin:12px 0}
-.player{flex:1;background:var(--tile);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:0 4px 0 #c2cbe6;min-width:0}
+.players{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.player{flex:1 1 40%;background:var(--tile);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:0 4px 0 #c2cbe6;min-width:0}
 .player b{display:block;font-size:1rem;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player span{font-size:.8rem;font-weight:700;color:var(--ink2)}
 .player.empty{background:#fff;border:3px dashed #aab7dc;box-shadow:none;color:var(--ink2)}
@@ -99,7 +99,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
       <button id="joinBtn" class="alt fit">Join</button>
     </div>
     <div style="margin-top:10px"><button id="freeMenuBtn" class="alt big">Free Draw (solo)</button></div>
-    <p class="muted" style="margin:10px 2px 0">Up to 4 players. If you use different languages, the game switches to Mixed Language automatically.</p>
+    <p class="muted" style="margin:10px 2px 0">Up to 24 players. If you use different languages, the game switches to Mixed Language automatically.</p>
   </div>
 
   <div class="card">
@@ -132,7 +132,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
     <button id="howBtn" class="alt big">How to play</button>
     <div id="howBox" class="hidden" style="margin-top:10px">
       <p><b>Same Language:</b> everyone plays in one language. <b>Mixed Language:</b> the drawer sees the word in their language with the translations, and each guesser sees blanks in their own language. <b>Free Draw:</b> doodle with no timer and no points.</p>
-      <p><b>Players:</b> up to 3. The drawer changes after every word, whether it was guessed or skipped, so everyone takes a turn drawing.</p>
+      <p><b>Players:</b> up to 24. In the lobby, choose <b>one drawer</b> for the whole round, or <b>take turns</b>, where the drawer changes after every word, whether it was guessed or skipped.</p>
       <p><b>Round:</b> 3 minutes. Each word has its own clock, which starts when the word appears. Players share one team score.</p>
       <p><b>Points:</b> each word has a base value from 10 to 30. For the first 10 seconds it's worth full value. From 11 to 60 seconds it drops in a straight line to half value, rounded to the nearest whole point. After 60 seconds it drops by one more point. Points use the guesser's language.</p>
       <p><b>Wrong guesses</b> are free. A guess one letter off (or a swapped pair of letters) shows "close". <b>Skipping</b> a word costs 5 points.</p>
@@ -160,6 +160,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
     <p id="lobbyText" class="muted"></p>
     <div id="hostCtl">
       <button class="big" id="startBtn">Start game</button>
+      <div style="margin-top:10px"><button class="alt big" id="turnBtn">Turns</button></div>
       <div style="margin-top:10px"><button class="alt big" id="freeBtn">Free Draw</button></div>
     </div>
   </div>
@@ -553,7 +554,7 @@ const WORDS = RAW.trim().split("\n").map(l => {
 
 // ---------- helpers ----------
 const ROUND_MS = 180000;
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = 24;
 const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
   .replace(/[.!?]+$/, "").replace(/^(a|an|the)\s+/, "").replace(/\s+/g, " ");
 function lev(a, b) {
@@ -872,12 +873,12 @@ $("createBtn").onclick = async () => {
     if (!await connect()) return;
     S = {
       hostId: me, players: [{ id: me, name: myName, lang: myLang }],
-      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [],
+      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], turnMode: "one",
       drawerId: me, roundLeft: 180, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
       reveal: null, fx: null, ranked: true, notice: null, seq: 0
     };
     H = { fxId: 0, noticeId: 0, pool: [], used: new Set(), answers: {}, schedule: {}, revealed: {} };
-    hostLoop = setInterval(broadcast, 1000);
+    hostLoop = setInterval(hostTick, 1000);
     tickLoop = setInterval(tick, 250);
     enterRoom();
     status("Room " + code + " is open. Share the code with your partner.");
@@ -896,7 +897,7 @@ $("joinBtn").onclick = async () => {
     if (!await connect()) return;
     const hello = () => R.emit("hello", { from: me, name: myName, lang: myLang });
     hello();
-    helloLoop = setInterval(hello, 1500);
+    helloLoop = setInterval(hello, 2500);
     clockLoop = setInterval(updateClocks, 200);
     enterRoom();
     status("Joining room " + code + "…");
@@ -920,7 +921,7 @@ $("freeMenuBtn").onclick = async () => {
       reveal: null, fx: null, ranked: false, notice: null, seq: 0
     };
     H = { fxId: 0, noticeId: 0, pool: [], used: new Set(), answers: {}, schedule: {}, revealed: {} };
-    hostLoop = setInterval(broadcast, 1000);
+    hostLoop = setInterval(hostTick, 1000);
     enterRoom();
   } catch (e) {
     status("Couldn't start Free Draw: " + e.message, true);
@@ -953,17 +954,43 @@ function applyAutoMode() {
 function onHello(d) {
   const lang = ["en", "pt", "es"].includes(d.lang) ? d.lang : "en";
   const name = String(d.name || "Partner").slice(0, 20);
+  H.seen = H.seen || {};
+  H.seen[d.from] = Date.now();
   const p = S.players.find(x => x.id === d.from);
   if (p) {
     if (S.phase === "lobby") { p.name = name; p.lang = lang; }
   } else {
-    if (S.phase !== "lobby" || S.players.length >= MAX_PLAYERS) return;
+    if (S.players.length >= MAX_PLAYERS) return;
+    // Mid-game, only a player whose language is already in this word's pool may come back.
+    if (S.phase !== "lobby" && !(H.answers && H.answers[lang])) return;
     S.players.push({ id: d.from, name, lang });
   }
   applyAutoMode();
   broadcast();
   render();
 }
+// Remove anyone who has stopped checking in, so a closed tab can't hold up the game.
+function hostTick() {
+  if (role !== "host" || !S) return;
+  H.seen = H.seen || {};
+  const now = Date.now();
+  const goneIds = S.players.filter(p => p.id !== me && now - (H.seen[p.id] || 0) > 20000).map(p => p.id);
+  if (goneIds.length) {
+    S.players = S.players.filter(p => !goneIds.includes(p.id));
+    applyAutoMode();
+    if (goneIds.includes(S.drawerId)) {
+      S.drawerId = me;
+      if (S.phase === "playing") { startWord(); return; }
+    }
+  }
+  broadcast();
+  render();
+}
+$("turnBtn").onclick = () => {
+  if (role !== "host") return;
+  S.turnMode = S.turnMode === "rotate" ? "one" : "rotate";
+  broadcast(); render();
+};
 
 $("startBtn").onclick = () => {
   if (role !== "host") return;
@@ -973,7 +1000,7 @@ $("startBtn").onclick = () => {
   S.ranked = picked.size === 0;
   S.phase = "playing";
   S.score = 0; S.words = 0; S.log = [];
-  S.drawerId = S.hostId;
+  if (S.turnMode === "rotate") S.drawerId = S.hostId;
   H.used = new Set();
   H.roundEnd = Date.now() + ROUND_MS;
   startWord();
@@ -1071,7 +1098,7 @@ function doGuess(from, text) {
     S.fx = { type: "gain", amount: gain, id: ++H.fxId };
     S.reveal = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es };
     S.phase = "reveal";
-    S.drawerId = nextDrawer();
+    if (S.turnMode === "rotate") S.drawerId = nextDrawer();
     broadcast(); render();
     H.nextTimer = setTimeout(() => {
       if (S && S.phase === "reveal" && Date.now() < H.roundEnd) startWord();
@@ -1091,7 +1118,7 @@ function doSkip(from) {
   S.score -= 5;
   pushLog(nameOf(from), "(skipped)", "skip", -5);
   S.fx = { type: "skip", amount: -5, id: ++H.fxId };
-  S.drawerId = nextDrawer();
+  if (S.turnMode === "rotate") S.drawerId = nextDrawer();
   startWord();
 }
 function pushLog(name, text, r, p) {
@@ -1133,7 +1160,6 @@ function onState(d) {
   const firstState = !S;
   S = d.S;
   recvAt = Date.now();
-  if (helloLoop) { clearInterval(helloLoop); helloLoop = null; }
   if (firstState) status("Connected to room " + code + ".");
   if (S.wordNo !== lastWordNo) {
     lastWordNo = S.wordNo;
@@ -1206,16 +1232,27 @@ function render() {
 
   if (phase === "lobby") {
     $("codeShow").textContent = code;
-    let html = S.players.map((p, i) =>
-      "<div class=\"player\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (i === 0 ? " · host" : "") + "</span></div>").join("");
-    for (let i = S.players.length; i < MAX_PLAYERS; i++)
-      html += "<div class=\"player empty\"><b>Waiting…</b><span>for partner</span></div>";
+    let html = S.players.map((p, i) => {
+      const draws = S.turnMode !== "rotate" && p.id === S.drawerId;
+      return "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (i === 0 ? " · host" : "") + (draws ? " · draws" : "") + "</span></div>";
+    }).join("");
+    if (S.players.length < 2) html += "<div class=\"player empty\"><b>Waiting…</b><span>for partner</span></div>";
     $("playersBox").innerHTML = html;
+    $("playersBox").querySelectorAll("[data-id]").forEach(el => {
+      el.onclick = () => {
+        if (role !== "host" || S.turnMode === "rotate") return;
+        S.drawerId = el.dataset.id;
+        broadcast(); render();
+      };
+    });
     $("modeLine").textContent = S.players.length > 1
-      ? "Mode: " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
+      ? S.players.length + " players · " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
       : "";
+    $("turnBtn").textContent = S.turnMode === "rotate" ? "Turns: everyone takes a turn drawing" : "Turns: one person draws the whole round";
     $("lobbyText").textContent = isHost
-      ? (S.players.length > 1 ? "Ready when you are." : "Share this code with your partner.")
+      ? (S.players.length > 1
+          ? (S.turnMode === "rotate" ? "Ready when you are." : "Tap a player to choose who draws, then start.")
+          : "Share this code with your partner.")
       : "Waiting for the host to start…";
     $("hostCtl").classList.toggle("hidden", !isHost);
     $("startBtn").disabled = S.players.length < 2;
