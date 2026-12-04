@@ -70,6 +70,13 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lane h4{margin:0 0 8px;font-size:.9rem;color:var(--ink2);text-align:center;text-transform:uppercase;letter-spacing:.06em}
 .lane .player{flex:none;margin-bottom:8px;cursor:pointer}
 .lane .player.empty{cursor:default}
+table.board{width:100%;border-collapse:collapse;font-size:.95rem}
+table.board th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);text-align:left;padding:6px 8px;font-weight:900}
+table.board td{padding:10px 8px;border-top:1px solid #efe3c6;vertical-align:middle}
+table.board td small{display:block;color:var(--ink2);font-size:.78rem;font-weight:600;margin-top:2px}
+table.board td.rank{width:28px;font-weight:900;color:var(--ink2)}
+table.board td.num,table.board th:not(:nth-child(1)):not(:nth-child(2)){text-align:right;font-variant-numeric:tabular-nums}
+table.board td.num{font-weight:800}
 .roleline{text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:12px 18px;margin:8px 0;transition:background .2s}
 .roleline.is-drawer{background:#2f7bff;color:#fff;box-shadow:0 5px 0 #1b4fb3}
 .roleline.is-guesser{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0e1220}
@@ -132,7 +139,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 
   <div class="card">
     <div class="section-title">Leaderboard</div>
-    <ol id="boardList" class="muted"></ol>
+    <div id="boardList"></div>
     <button id="boardBtn" class="alt big">Refresh</button>
   </div>
 
@@ -1571,10 +1578,12 @@ async function loadBoard() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
     list.innerHTML = j.rows.length
-      ? j.rows.map(x => "<li>" + esc(x.team) + " — " + x.score + " pts · " + x.words + " words · " + x.skips + " skips</li>").join("")
-      : "<li>No ranked games yet.</li>";
+      ? "<table class=\"board\"><thead><tr><th>#</th><th>Team</th><th>Points</th><th>Words</th><th>Skips</th></tr></thead><tbody>" +
+        j.rows.map((x, k) => "<tr><td class=\"rank\">" + (k + 1) + "</td><td><b>" + esc(x.team) + "</b><small>" + esc(x.players || "") + "</small></td><td class=\"num\">" + x.score + "</td><td class=\"num\">" + x.words + "</td><td class=\"num\">" + x.skips + "</td></tr>").join("") +
+        "</tbody></table>"
+      : "<p class=\"muted\">No ranked games yet.</p>";
   } catch (e) {
-    list.innerHTML = "<li>Couldn't load the leaderboard: " + esc(e.message) + "</li>";
+    list.innerHTML = "<p class=\"muted\">Couldn't load the leaderboard: " + esc(e.message) + "</p>";
   }
 }
 async function saveScore() {
