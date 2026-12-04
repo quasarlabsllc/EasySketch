@@ -259,7 +259,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 
     <div class="card hidden" id="revealBox"></div>
 
-    <canvas id="cv" width="900" height="520"></canvas>
+    <canvas id="cv" width="900" height="520" title="Hold Shift and drag for a straight line"></canvas>
 
     <div class="tools">
       <div class="toolrow">
@@ -1675,9 +1675,16 @@ function canDraw() {
   if (!S) return false;
   return S.phase === "free" || (S.phase === "playing" && S.drawerId === me);
 }
+// Hold Shift and drag to draw a straight line. Shows a live preview, then sends one stroke on release.
+let lineMode = null;
 cv.onpointerdown = e => {
   if (pickMode) { pickAt(e); return; }
   if (!canDraw()) return;
+  if (e.shiftKey) {
+    lineMode = { start: pos(e), end: null, base: ctx.getImageData(0, 0, cv.width, cv.height), sid: me + "-" + rand() };
+    cv.setPointerCapture(e.pointerId);
+    return;
+  }
   drawing = true;
   cv.setPointerCapture(e.pointerId);
   lastPt = pos(e);
@@ -1687,6 +1694,13 @@ cv.onpointerdown = e => {
   R.emit("stroke", seg);
 };
 cv.onpointermove = e => {
+  if (lineMode) {
+    const p = pos(e);
+    lineMode.end = p;
+    ctx.putImageData(lineMode.base, 0, 0);
+    paint({ x0: lineMode.start.x, y0: lineMode.start.y, x1: p.x, y1: p.y, c: color, w: size });
+    return;
+  }
   if (!drawing || !canDraw()) return;
   const p = pos(e);
   const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size };
@@ -1694,7 +1708,17 @@ cv.onpointermove = e => {
   R.emit("stroke", seg);
   lastPt = p;
 };
-cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
+cv.onpointerup = cv.onpointercancel = () => {
+  drawing = false;
+  if (!lineMode) return;
+  const m = lineMode;
+  lineMode = null;
+  ctx.putImageData(m.base, 0, 0);
+  const end = m.end || m.start;
+  const seg = { from: me, sid: m.sid, x0: m.start.x, y0: m.start.y, x1: end.x, y1: end.y, c: color, w: size };
+  drawSeg(seg);
+  R.emit("stroke", seg);
+};
 
 PALETTE.forEach((c, i) => {
   const s = document.createElement("span");
