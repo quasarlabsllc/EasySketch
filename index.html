@@ -932,7 +932,8 @@ $("createBtn").onclick = async () => {
     myName = $("myName").value.trim() || "Me";
     myLang = $("myLang").value;
     role = "host";
-    code = Array.from({ length: 4 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+    const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    code = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
     if (!await connect()) return;
     S = {
       hostId: me, players: [{ id: me, name: myName, lang: myLang }],
