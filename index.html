@@ -70,7 +70,9 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lane h4{margin:0 0 8px;font-size:.9rem;color:var(--ink2);text-align:center;text-transform:uppercase;letter-spacing:.06em}
 .lane .player{flex:none;margin-bottom:8px;cursor:pointer}
 .lane .player.empty{cursor:default}
-.roleline{text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:16px;padding:9px 12px;margin:8px 0}
+.roleline{text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:12px 18px;margin:8px 0;transition:background .2s}
+.roleline.is-drawer{background:#2f7bff;color:#fff;box-shadow:0 5px 0 #1b4fb3}
+.roleline.is-guesser{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0e1220}
 .place{display:flex;gap:14px}
 .pcol{flex:1;min-width:0;background:#f4f6fc;border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:10px;transition:background .2s}
 .pcol h4{margin:0;text-align:center;font-size:.95rem;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
@@ -1387,7 +1389,13 @@ function render() {
   document.body.classList.toggle("wide", phase === "free" || inRound);
   $("stage").classList.toggle("round", inRound);
   $("roleLine").classList.toggle("hidden", !inRound);
-  if (inRound) $("roleLine").textContent = S.drawerId === me ? "You are the drawer" : "You are a guesser";
+  if (inRound) {
+    const drawing = S.drawerId === me;
+    const el = $("roleLine");
+    el.textContent = drawing ? "✏️ You are the DRAWER" : "🔍 You are a GUESSER";
+    el.classList.toggle("is-drawer", drawing);
+    el.classList.toggle("is-guesser", !drawing);
+  }
   $("appbar").classList.toggle("hidden", phase === "free" && code === "SOLO");
   $("lobbyBox").classList.toggle("hidden", phase !== "lobby");
   $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free" || phase === "ready"));
