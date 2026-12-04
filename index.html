@@ -287,6 +287,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
         </span>
         <span class="row" style="flex:0 0 auto;gap:6px">
           <button class="alt tool-small" id="undoBtn">Undo</button>
+          <button class="alt tool-small" id="redoBtn">Redo</button>
           <button class="alt tool-small tool-icon" id="pickBtn" title="Color picker: tap a color on the drawing"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.5l4 4-8.2 8.2-4.3.3.3-4.3z" fill="#ffffff" stroke="#2b2d42" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 4.5a2.1 2.1 0 0 1 3 3l-1.5 1.5-3-3z" fill="#2f7bff" stroke="#2b2d42" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 19l-1 2" stroke="#2b2d42" stroke-width="1.5" stroke-linecap="round"/></svg></button>
           <button class="alt tool-small tool-icon" id="eraseBtn" title="Eraser"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 15.5 11.5 7a2.1 2.1 0 0 1 3 0l3.5 3.5a2.1 2.1 0 0 1 0 3L13 21H8.5L3 15.5z" fill="#f4a0b5" stroke="#8a3050" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 21H20" stroke="#8a3050" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 13.5l5 5" stroke="#8a3050" stroke-width="1.5"/></svg></button>
           <button class="alt tool-small" id="clearBtn">Clear</button>
@@ -1251,6 +1252,7 @@ function beginWord() {
   else { R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg)); }
   clearCanvas();
   clearHistory = [];
+  redoStack = [];
   R.emit("clear", { from: me });
   broadcast();
   render();
@@ -1663,7 +1665,10 @@ function paint(d) {
 function drawSeg(d) {
   if (d.sid) {
     let s = strokes.find(x => x.sid === d.sid);
-    if (!s) { s = { sid: d.sid, owner: d.from, segs: [] }; strokes.push(s); }
+    if (!s) {
+      s = { sid: d.sid, owner: d.from, segs: [] }; strokes.push(s);
+      if (d.from === me) redoStack = [];
+    }
     s.segs.push(d);
   }
   paint(d);
@@ -1673,19 +1678,23 @@ function redraw() {
   strokes.forEach(s => s.segs.forEach(paint));
 }
 // Undo removes your last stroke. If you have none left, undo brings back the last Clear.
+// Redo re-applies whatever undo took away. A new stroke clears the redo history.
 let clearHistory = [];
+let redoStack = [];
 function undoLast() {
   if (!canDraw()) return;
   let idx = -1;
   for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].owner === me) { idx = i; break; }
   if (idx < 0) {
     if (!clearHistory.length) return;
+    redoStack.push({ kind: "clear" });
     strokes = clearHistory.pop();
     redraw();
     R.emit("restore", { from: me, strokes });
     return;
   }
   const sid = strokes[idx].sid;
+  redoStack.push({ kind: "stroke", stroke: strokes[idx] });
   strokes.splice(idx, 1);
   redraw();
   R.emit("undo", { from: me, sid });
@@ -1779,7 +1788,20 @@ $("clearBtn").onclick = () => {
   clearCanvas();
   R.emit("clear", { from: me });
 };
+function redoLast() {
+  if (!canDraw() || !redoStack.length) return;
+  const r = redoStack.pop();
+  if (r.kind === "clear") {
+    clearHistory.push(strokes.slice());
+    strokes = [];
+  } else {
+    strokes.push(r.stroke);
+  }
+  redraw();
+  R.emit("restore", { from: me, strokes });
+}
 $("undoBtn").onclick = undoLast;
+$("redoBtn").onclick = redoLast;
 $("pickBtn").onclick = () => {
   if (!canDraw()) return;
   pickMode = !pickMode;
