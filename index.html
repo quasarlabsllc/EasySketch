@@ -844,7 +844,7 @@ function makeRoom(rc) {
     }
     sending = false;
   };
-  setInterval(send, 120);
+  setInterval(send, 50);
   const poll = async () => {
     if (stopped) return;
     try {
@@ -854,7 +854,7 @@ function makeRoom(rc) {
       lastId = j.last;
       dispatch(j.messages || []);
     } catch (e) {}
-    setTimeout(poll, 500);
+    setTimeout(poll, 250);
   };
   poll();
   return {
@@ -1005,7 +1005,7 @@ function hostTick() {
     applyAutoMode();
     if (goneIds.includes(S.drawerId)) {
       S.drawerId = drawerList()[0] || me;
-      if (S.phase === "playing") { startWord(); return; }
+      if (S.phase === "playing") { beginWord(); return; }
     }
   }
   broadcast();
@@ -1030,7 +1030,7 @@ $("startBtn").onclick = () => {
   if (!S.drawers.length) S.drawers = [S.hostId];
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
   if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
-  H.used = new Set();
+  buildQueue();
   H.roundEnd = Date.now() + ROUND_MS;
   startWord();
 };
@@ -1064,11 +1064,14 @@ function startWord() {
   S.readyLeft = 15;
   broadcast(); render();
 }
+function buildQueue() {
+  const a = H.pool.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  H.queue = a.slice(0, 100);
+}
 function beginWord() {
-  let avail = H.pool.filter(e => !H.used.has(e.en));
-  if (!avail.length) { H.used = new Set(); avail = H.pool; }
-  H.cur = avail[Math.floor(Math.random() * avail.length)];
-  H.used.add(H.cur.en);
+  if (!H.queue || !H.queue.length) buildQueue();
+  H.cur = H.queue.shift();
   const langs = playerLangs();
   H.answers = {}; H.schedule = {}; H.revealed = {};
   S.masks = {}; S.letters = {}; S.wordVals = {};
@@ -1166,7 +1169,7 @@ function doSkip(from) {
   pushLog(nameOf(from), "(skipped)", "skip", -5);
   S.fx = { type: "skip", amount: -5, id: ++H.fxId };
   if (S.turnMode === "rotate") S.drawerId = nextDrawer();
-  startWord();
+  beginWord();
 }
 function pushLog(name, text, r, p) {
   S.log.push({ n: name, t: text, r, p });
