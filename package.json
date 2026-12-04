@@ -1,0 +1,9 @@
+{
+  "name": "easysketch",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Easy Sketch drawing and guessing game",
+  "dependencies": {
+    "@neondatabase/serverless": "^0.10.4"
+  }
+}

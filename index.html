@@ -800,33 +800,54 @@ function nextDrawer() {
   return ids[(ids.indexOf(S.drawerId) + 1) % ids.length];
 }
 
+// Room transport: messages are stored by /api/room (a Vercel function backed by Neon),
+// and every browser in the same room code polls for new ones. Outgoing messages are
+// sent in small batches so a fast drawer does not make one request per stroke segment.
+function makeRoom(rc) {
+  const handlers = {};
+  let outbox = [], sending = false, lastId = null, stopped = false;
+  const dispatch = msgs => msgs.forEach(m => (handlers[m.t] || []).forEach(fn => { try { fn(m.d); } catch (e) {} }));
+  const send = async () => {
+    if (sending || !outbox.length) return;
+    sending = true;
+    const batch = outbox;
+    outbox = [];
+    try {
+      const r = await fetch("/api/room", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ room: rc, messages: batch })
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+    } catch (e) {
+      outbox = batch.concat(outbox);
+      status("Connection to the game server dropped. Retrying…", true);
+    }
+    sending = false;
+  };
+  setInterval(send, 120);
+  const poll = async () => {
+    if (stopped) return;
+    try {
+      const r = await fetch("/api/room?room=" + encodeURIComponent(rc) + "&after=" + (lastId === null ? "latest" : lastId));
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      lastId = j.last;
+      dispatch(j.messages || []);
+    } catch (e) {}
+    setTimeout(poll, 500);
+  };
+  poll();
+  return {
+    emit: (topic, data) => { outbox.push({ t: topic, d: data }); return Promise.resolve(); },
+    on: (topic, fn) => { (handlers[topic] = handlers[topic] || []).push(fn); return () => {}; },
+    leave: () => { stopped = true; }
+  };
+}
+
 async function connect() {
   status("Connecting to the room…");
-  let ns = null;
-  try {
-    if (window.claude && window.claude.use) {
-      ns = await Promise.race([
-        window.claude.use("room"),
-        new Promise(res => setTimeout(() => res(null), 12000))
-      ]);
-    }
-  } catch (e) { ns = null; }
-  if (!ns) {
-    status("Room service unavailable here. Diagnostic: claude object " + (window.claude ? "present" : "missing") + ", use() " + (window.claude && window.claude.use ? "exists" : "missing") + ". Send this message to Claude.", true);
-    return false;
-  }
-  NS = ns;
-  try {
-    const rc = code.toLowerCase();
-    R = {
-      emit: (topic, data) => NS.emit(topic, { room: rc, payload: data }).catch(() => {}),
-      on: (topic, fn) => NS.on(topic, m => { if (m.data && m.data.room === rc) fn(m.data.payload); }),
-      leave: () => {}
-    };
-  } catch (e) {
-    status("Couldn't open that room: " + e.message, true);
-    return false;
-  }
+  R = makeRoom("easy-sketch-" + code.toLowerCase());
   R.on("hello", d => { if (role === "host" && d.from !== me) onHello(d); });
   R.on("state", d => { if (role !== "host" && d.from !== me) onState(d); });
   R.on("word", d => { if (d.from !== me && d.to === me) onWord(d); });
