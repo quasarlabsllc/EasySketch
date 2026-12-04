@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Easy Sketch: English Drawing Game</title>
+<style>
+:root{--bg:#fdf6e3;--blue:#ff7a59;--blue-d:#c94f2e;--ink:#2b2d42;--ink2:#5c5f7a;--field:#3a3f4d;--tile:#fff1d6;--edge:#e8d9b5}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background-color:var(--bg);background-image:linear-gradient(#e8d9b5 1px,transparent 1px),linear-gradient(90deg,#e8d9b5 1px,transparent 1px);background-size:28px 28px;color:var(--ink);color-scheme:light;-webkit-tap-highlight-color:transparent}
+.app{max-width:460px;margin:0 auto;padding:10px 14px calc(40px + env(safe-area-inset-bottom))}
+body.wide .app{max-width:1200px}
+h1{display:inline-block;background:var(--blue);color:#fff;font-size:1.4rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:8px 18px;border-radius:14px;transform:rotate(-2deg);margin:10px 0 14px;box-shadow:0 4px 0 var(--blue-d)}
+.card{background:#fff;border-radius:22px;padding:16px;margin:12px 0;box-shadow:0 5px 0 var(--edge)}
+.section-title{font-weight:900;font-size:1.05rem;margin:0 0 10px;color:var(--ink)}
+button{font:inherit;font-weight:800;text-transform:uppercase;letter-spacing:.04em;padding:12px 18px;border-radius:14px;border:0;background:var(--blue);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--blue-d)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--blue-d)}
+button.alt{background:var(--tile);color:var(--ink);box-shadow:0 4px 0 #e0c9a0}
+button:disabled{opacity:.4;cursor:default}
+button.big{width:100%;padding:16px;font-size:1.1rem}
+input[type=text],textarea,select{font:inherit;padding:12px 14px;border:0;border-radius:14px;width:100%;background:var(--field);color:#fff;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:#aab3c8}
+select{appearance:auto}
+label{display:block;font-size:.9rem;font-weight:800;color:var(--ink);margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row > *{flex:1}
+.row > .fit{flex:0 0 auto}
+.hidden{display:none!important}
+.muted{color:var(--ink2);font-size:.92rem;font-weight:600}
+.code{font-size:2.2rem;font-weight:900;letter-spacing:.25em}
+.mid{font-size:1.15rem;font-weight:800}
+.big-word{font-size:1.9rem;font-weight:900;letter-spacing:.06em}
+.timer{font-size:1.4rem;font-weight:900;font-variant-numeric:tabular-nums}
+.gain{color:#2fb47c}.loss{color:#e35d5d}
+.status{padding:12px 14px;border-radius:14px;background:#fff7d6;margin:10px 0;font-size:.95rem;font-weight:700;color:var(--ink)}
+.status.bad{background:#ffe1e1;color:#8a1c1c}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{position:relative;aspect-ratio:1/1;border-radius:18px;background:var(--tile);color:var(--ink);box-shadow:0 4px 0 #e0c9a0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:8px;text-transform:none;letter-spacing:0;font-size:.98rem;line-height:1.15}
+.tile small{font-weight:700;font-size:.72rem;margin-top:5px;color:var(--ink2)}
+.tile.on{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d)}
+.tile.on small{color:#e8edff}
+.tile.new{background:#fff;border:3px dashed #aab7dc;color:var(--ink2);box-shadow:none}
+.tile .x{position:absolute;top:4px;right:6px;background:transparent;color:inherit;box-shadow:none;padding:2px 6px;font-size:.9rem;opacity:.85}
+.sugg button{display:block;width:100%;text-align:left;background:var(--tile);color:var(--ink);box-shadow:none;text-transform:none;letter-spacing:0;margin:4px 0;font-weight:700}
+.howto p{margin:8px 0;font-size:.93rem;font-weight:600;color:var(--ink2)}
+.howto b{color:var(--ink)}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border-radius:22px;padding:10px 12px;margin:8px 0;box-shadow:0 5px 0 var(--edge)}
+.appbar .stat{text-align:center;min-width:70px}
+.appbar .stat b{display:block;font-size:1.25rem;font-weight:900}
+.appbar .stat span{font-size:.7rem;font-weight:800;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em}
+.players{display:flex;gap:8px;margin:12px 0}
+.player{flex:1;background:var(--tile);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:0 4px 0 #c2cbe6;min-width:0}
+.player b{display:block;font-size:1rem;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player span{font-size:.8rem;font-weight:700;color:var(--ink2)}
+.player.empty{background:#fff;border:3px dashed #aab7dc;box-shadow:none;color:var(--ink2)}
+.pill{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:.85rem}
+.notice{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;z-index:30;font-weight:700;max-width:90%;text-align:center;box-shadow:0 6px 18px #0004}
+.log{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,94%);max-height:150px;overflow:auto;background:#ffffffee;border-radius:18px;padding:10px 12px;box-shadow:0 5px 0 var(--edge);font-size:.85rem;font-weight:600;z-index:5}
+.float{position:fixed;left:50%;top:40%;font-size:2.6rem;font-weight:900;animation:up 1.2s forwards;pointer-events:none;z-index:20}
+@keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-90px);opacity:0}}
+#flash{position:fixed;inset:0;background:#e35d5d;opacity:0;pointer-events:none;z-index:15}
+.flashing{animation:flash .8s}
+@keyframes flash{0%{opacity:.25}100%{opacity:0}}
+.tilt{animation:tilt .8s}
+@keyframes tilt{0%{transform:rotate(0)}25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}100%{transform:rotate(0)}}
+canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:crosshair;display:block;box-shadow:inset 0 0 0 3px #dbe2f5}
+.tools{background:#fff;border-radius:18px;padding:10px;margin-top:10px;box-shadow:0 5px 0 var(--edge)}
+.toolrow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.sz-wrap{display:inline-flex;gap:6px;align-items:center}
+.sz{width:46px;height:46px;border-radius:50%;padding:0;display:inline-flex;align-items:center;justify-content:center;background:#fff;border:3px solid #c5cde3;box-shadow:none;text-transform:none}
+.sz i{display:block;border-radius:50%;background:var(--ink)}
+.sz.sel{border-color:var(--blue);background:var(--tile)}
+.swatch{width:28px;height:28px;border-radius:50%;box-shadow:0 0 0 1px #0003;cursor:pointer;display:inline-block}
+.swatch.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--blue)}
+.tool-small{padding:9px 12px;font-size:.8rem}
+.square-stage{display:grid;grid-template-columns:1fr;gap:10px}
+</style>
+</head>
+<body>
+<div class="app">
+<h1>Easy Sketch 🎨</h1>
+<div id="status" class="status hidden"></div>
+
+<!-- HOME -->
+<div id="setup">
+  <div class="card">
+    <div class="row">
+      <div><label>Your name</label><input type="text" id="myName" value="Me"></div>
+      <div><label>Your language</label>
+        <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Play with a partner</div>
+    <button class="big" id="createBtn">Create room</button>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="codeIn" placeholder="Room code" style="text-transform:uppercase" maxlength="6">
+      <button id="joinBtn" class="alt fit">Join</button>
+    </div>
+    <div style="margin-top:10px"><button id="freeMenuBtn" class="alt big">Free Draw (solo)</button></div>
+    <p class="muted" style="margin:10px 2px 0">Up to 3 players. If you use different languages, the game switches to Mixed Language automatically.</p>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Word lists</div>
+    <div id="tiles" class="tiles"></div>
+    <button id="newListBtn" class="alt big" style="margin-top:12px">+ Create a new word list</button>
+    <button id="browseBtn" class="alt big" style="margin-top:10px">Find lists from others</button>
+    <p class="muted" style="margin:10px 2px 0">General is the ranked list. Tap a list to add or remove it from the game.</p>
+  </div>
+
+  <div id="editor" class="card hidden">
+    <div class="section-title">New word list</div>
+    <input type="text" id="newName" placeholder="List name, e.g. Kitchen">
+    <div style="height:8px"></div>
+    <textarea id="newWords" rows="6" placeholder="spoon&#10;pan = frigideira"></textarea>
+    <p class="muted" style="margin:8px 2px">English words, one per line. Translations fill in as you type. To set your own, write <i>dog = cachorro</i>.</p>
+    <div id="suggest" class="sugg"></div>
+    <label style="margin-top:10px;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="shareChk" style="width:auto"> Share this list so others can find it</label>
+    <div class="row" style="margin-top:8px"><button id="saveCat">Save list</button><button id="cancelCat" class="alt">Cancel</button></div>
+    <p id="saveMsg" class="muted"></p>
+  </div>
+
+  <div id="browseBox" class="card hidden">
+    <div class="section-title">Lists from others</div>
+    <div id="browseList" class="muted"></div>
+    <button id="closeBrowse" class="alt big" style="margin-top:10px">Close</button>
+  </div>
+
+  <div class="card howto">
+    <button id="howBtn" class="alt big">How to play</button>
+    <div id="howBox" class="hidden" style="margin-top:10px">
+      <p><b>Same Language:</b> everyone plays in one language. <b>Mixed Language:</b> the drawer sees the word in their language with the translations, and each guesser sees blanks in their own language. <b>Free Draw:</b> doodle with no timer and no points.</p>
+      <p><b>Players:</b> up to 3. The drawer changes after every word, whether it was guessed or skipped, so everyone takes a turn drawing.</p>
+      <p><b>Round:</b> 3 minutes. Each word has its own clock, which starts when the word appears. Players share one team score.</p>
+      <p><b>Points:</b> each word has a base value from 10 to 30. For the first 10 seconds it's worth full value. From 11 to 60 seconds it drops in a straight line to half value, rounded to the nearest whole point. After 60 seconds it drops by one more point. Points use the guesser's language.</p>
+      <p><b>Wrong guesses</b> are free. A guess one letter off (or a swapped pair of letters) shows "close". <b>Skipping</b> a word costs 5 points.</p>
+      <p><b>Hints:</b> after 10 seconds, letters appear automatically. Short words get fewer hints, and the last two letters never appear.</p>
+      <p><b>Accents are not needed.</b> Typing "sao" counts as "são".</p>
+    </div>
+  </div>
+</div>
+
+<!-- ROOM -->
+<div id="room" class="hidden">
+  <div class="appbar" id="appbar">
+    <div class="stat"><b id="scoreLine">0</b><span>Team</span></div>
+    <div style="text-align:center"><span class="pill" id="topInfo"></span></div>
+    <div class="stat"><b class="timer" id="timer"></b><span>Time</span></div>
+    <button class="alt tool-small" id="leaveBtn">Leave</button>
+  </div>
+
+  <!-- lobby -->
+  <div class="card hidden" id="lobbyBox">
+    <div class="muted">Room code</div>
+    <div class="code" id="codeShow"></div>
+    <div class="players" id="playersBox"></div>
+    <p id="modeLine" class="muted"></p>
+    <p id="lobbyText" class="muted"></p>
+    <div id="hostCtl">
+      <button class="big" id="startBtn">Start game</button>
+      <div style="margin-top:10px"><button class="alt big" id="freeBtn">Free Draw</button></div>
+    </div>
+  </div>
+
+  <!-- stage: playing, reveal, free draw -->
+  <div id="stage" class="hidden">
+    <div class="card hidden" id="drawerPanel">
+      <div class="row" style="align-items:flex-start">
+        <div>
+          <div class="muted">Draw this</div>
+          <div class="big-word" id="dWord">…</div>
+          <div class="mid muted" id="dWordOther"></div>
+        </div>
+        <button class="alt fit" id="skipBtn">Skip −5</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="guessPanel">
+      <div class="row" style="align-items:flex-start">
+        <div>
+          <div class="muted">Guess in <span id="gLangName"></span></div>
+          <div class="big-word" id="mask"></div>
+          <div class="muted" id="letterCount"></div>
+        </div>
+        <div style="text-align:right;flex:0 0 auto">
+          <div class="muted">Worth now</div>
+          <div class="big-word" id="worth">--</div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="guessIn" placeholder="Type your guess" autocomplete="off">
+        <button id="guessBtn" class="fit">Guess</button>
+      </div>
+      <div class="muted" id="guessMsg" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card hidden" id="revealBox"></div>
+
+    <canvas id="cv" width="900" height="520"></canvas>
+
+    <div class="tools">
+      <div class="toolrow">
+        <span class="sz-wrap">
+          <button class="sz" data-size="4" title="Tiny"><i style="width:4px;height:4px"></i></button>
+          <button class="sz sel" data-size="8" title="Small"><i style="width:8px;height:8px"></i></button>
+          <button class="sz" data-size="14" title="Medium"><i style="width:14px;height:14px"></i></button>
+          <button class="sz" data-size="22" title="Large"><i style="width:22px;height:22px"></i></button>
+        </span>
+        <span class="row" style="flex:0 0 auto;gap:6px">
+          <button class="alt tool-small" id="undoBtn">Undo</button>
+          <button class="alt tool-small" id="pickBtn">Pick color</button>
+          <button class="alt tool-small" id="eraseBtn">Eraser</button>
+          <button class="alt tool-small" id="clearBtn">Clear</button>
+          <button class="alt tool-small hidden" id="endFreeBtn">Lobby</button>
+        </span>
+      </div>
+      <div class="toolrow" style="margin-bottom:0">
+        <span id="swatches" style="display:inline-flex;gap:6px;flex-wrap:wrap"></span>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink2)">Custom <input type="color" id="customColor" value="#7a4fbf" style="width:40px;height:32px;padding:0;border:0;border-radius:8px;background:none"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- results -->
+  <div class="card hidden" id="overBox">
+    <div class="section-title" id="overTitle"></div>
+    <div id="overText" class="mid"></div>
+    <p class="muted" id="overRanked"></p>
+    <div class="section-title" style="margin-top:12px">Leaderboard</div>
+    <ol id="boardList" class="muted"></ol>
+    <div class="row"><button id="boardBtn" class="alt">Refresh</button><button id="againBtn">Lobby</button></div>
+  </div>
+</div>
+</div>
+
+<div id="flash"></div>
+<div id="noticeBox" class="notice hidden"></div>
+<div class="log hidden" id="logBox"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function status(msg, bad) {
+  const el = $("status");
+  el.textContent = msg;
+  el.classList.toggle("bad", !!bad);
+  el.classList.remove("hidden");
+}
+window.addEventListener("error", e => status("Something went wrong in the page: " + (e.message || "unknown error") + ". Tell me this message.", true));
+window.addEventListener("unhandledrejection", e => status("Something went wrong: " + ((e.reason && e.reason.message) || e.reason) + ". Tell me this message.", true));
+
+// ---------- words: en|pt|value_en|value_pt ----------
+const RAW = `dog|cachorro|10|12
+cat|gato|10|10
+sun|sol|10|10
+moon|lua|10|10
+fish|peixe|10|11
+egg|ovo|11|10
+house|casa|11|10
+hand|mão|11|10
+boat|barco|11|12
+spoon|colher|11|13
+apple|maçã|11|11
+hat|chapéu|11|13
+bed|cama|11|10
+table|mesa|11|10
+cow|vaca|11|10
+pig|porco|11|11
+pencil|lápis|11|11
+cup|copo|11|11
+read|ler|11|10
+door|porta|12|10
+ship|navio|12|12
+star|estrela|12|14
+tree|árvore|12|13
+pizza|pizza|12|12
+chair|cadeira|12|13
+bread|pão|13|10
+key|chave|12|11
+book|livro|12|11
+sofa|sofá|12|11
+shoes|sapatos|12|12
+socks|meias|12|11
+shirt|camisa|12|13
+bag|bolsa|12|12
+cake|bolo|12|11
+milk|leite|12|11
+pear|pera|12|10
+rice|arroz|12|11
+soup|sopa|12|10
+duck|pato|12|10
+frog|sapo|12|10
+swim|nadar|12|12
+jump|pular|12|12
+laugh|rir|12|10
+kiss|beijar|12|13
+orange|laranja|13|14
+banana|banana|13|13
+clock|relógio|13|12
+car|carro|13|12
+flower|flor|13|10
+window|janela|13|12
+cheese|queijo|13|11
+pants|calças|13|12
+crown|coroa|13|11
+dress|vestido|13|16
+corn|milho|13|12
+grapes|uvas|13|12
+coconut|coco|13|10
+dance|dançar|13|13
+sing|cantar|13|13
+cry|chorar|13|13
+horse|cavalo|13|16
+bear|urso|13|11
+wash|lavar|13|11
+tent|barraca|13|12
+rocket|foguete|14|15
+rainbow|arco-íris|14|16
+tomato|tomate|14|14
+pyramid|pirâmide|14|15
+glasses|óculos|14|12
+gloves|luvas|14|13
+jacket|jaqueta|14|16
+hamburger|hambúrguer|14|14
+carrot|cenoura|14|15
+lemon|limão|14|14
+cherry|cereja|14|13
+lion|leão|14|11
+snake|cobra|14|12
+zebra|zebra|14|14
+run|correr|14|13
+hug|abraçar|14|16
+cookie|biscoito|14|16
+bee|abelha|14|17
+ice cream|sorvete|15|14
+snowman|boneco de neve|15|17
+bank|banco|15|14
+strawberry|morango|15|14
+piano|piano|15|15
+kite|pipa|15|11
+spider|aranha|15|12
+monkey|macaco|15|16
+whale|baleia|15|14
+cook|cozinhar|15|18
+popcorn|pipoca|15|13
+mushroom|cogumelo|15|17
+wave|acenar|15|15
+lamp|abajur|15|14
+television|televisão|15|19
+sandwich|sanduíche|16|17
+mountain|montanha|16|17
+castle|castelo|16|15
+ladder|escada|16|14
+owl|coruja|16|16
+shark|tubarão|16|17
+eagle|águia|16|13
+donut|rosquinha|16|17
+sleep|dormir|16|15
+watermelon|melancia|17|16
+umbrella|guarda-chuva|17|19
+skateboard|skate|17|13
+hospital|hospital|17|17
+turtle|tartaruga|17|22
+crab|caranguejo|17|21
+teacher|professor|18|17
+lighthouse|farol|18|12
+penguin|pinguim|18|15
+pineapple|abacaxi|18|16
+butterfly|borboleta|18|20
+dolphin|golfinho|18|21
+avocado|abacate|19|19
+volcano|vulcão|19|17
+backpack|mochila|19|17
+balloon|balão|19|15
+mermaid|sereia|19|16
+giraffe|girafa|20|19
+elephant|elefante|20|20
+octopus|polvo|21|17
+dragon|dragão|21|17
+worker|trabalhador|21|23
+kangaroo|canguru|22|19
+dinosaur|dinossauro|22|21
+magnet|ímã|22|12
+anchor|âncora|23|19
+husband|marido|24|18
+telescope|telescópio|24|22
+armadillo|tatu|26|22
+traffic light|semáforo|25|21
+scarecrow|espantalho|25|24
+hourglass|ampulheta|26|24
+parachute|paraquedas|26|23
+ambition|ambição|26|22
+sarcasm|sarcasmo|26|26
+honesty|honestidade|25|23
+justice|justiça|27|24
+nostalgia|nostalgia|27|27
+fingerprint|impressão digital|27|27
+chameleon|camaleão|28|25`;
+const ES_RAW = `dog|perro
+cat|gato
+sun|sol
+moon|luna
+fish|pez
+egg|huevo
+house|casa
+hand|mano
+boat|bote
+spoon|cuchara
+apple|manzana
+hat|sombrero
+bed|cama
+table|mesa
+cow|vaca
+pig|cerdo
+pencil|lápiz
+cup|taza
+read|leer
+door|puerta
+ship|barco
+star|estrella
+tree|árbol
+pizza|pizza
+chair|silla
+bread|pan
+key|llave
+book|libro
+sofa|sofá
+shoes|zapatos
+socks|calcetines
+shirt|camisa
+bag|bolsa
+cake|pastel
+milk|leche
+pear|pera
+rice|arroz
+soup|sopa
+duck|pato
+frog|rana
+swim|nadar
+jump|saltar
+laugh|reír
+kiss|besar
+orange|naranja
+banana|banana
+clock|reloj
+car|coche
+flower|flor
+window|ventana
+cheese|queso
+pants|pantalones
+crown|corona
+dress|vestido
+corn|maíz
+grapes|uvas
+coconut|coco
+dance|bailar
+sing|cantar
+cry|llorar
+horse|caballo
+bear|oso
+wash|lavar
+tent|tienda
+rocket|cohete
+rainbow|arcoíris
+tomato|tomate
+pyramid|pirámide
+glasses|lentes
+gloves|guantes
+jacket|chaqueta
+hamburger|hamburguesa
+carrot|zanahoria
+lemon|limón
+cherry|cereza
+lion|león
+snake|serpiente
+zebra|cebra
+run|correr
+hug|abrazar
+cookie|galleta
+bee|abeja
+ice cream|helado
+snowman|muñeco de nieve
+bank|banco
+strawberry|fresa
+piano|piano
+kite|cometa
+spider|araña
+monkey|mono
+whale|ballena
+cook|cocinar
+popcorn|palomitas
+mushroom|hongo
+wave|saludar
+lamp|lámpara
+television|televisión
+sandwich|sándwich
+mountain|montaña
+castle|castillo
+ladder|escalera
+owl|búho
+shark|tiburón
+eagle|águila
+donut|rosquilla
+sleep|dormir
+watermelon|sandía
+umbrella|paraguas
+skateboard|patineta
+hospital|hospital
+turtle|tortuga
+crab|cangrejo
+teacher|profesor
+lighthouse|faro
+penguin|pingüino
+pineapple|piña
+butterfly|mariposa
+dolphin|delfín
+avocado|aguacate
+volcano|volcán
+backpack|mochila
+balloon|globo
+mermaid|sirena
+giraffe|jirafa
+elephant|elefante
+octopus|pulpo
+dragon|dragón
+worker|trabajador
+kangaroo|canguro
+dinosaur|dinosaurio
+magnet|imán
+anchor|ancla
+husband|esposo
+telescope|telescopio
+armadillo|armadillo
+traffic light|semáforo
+scarecrow|espantapájaros
+hourglass|reloj de arena
+parachute|paracaídas
+ambition|ambición
+sarcasm|sarcasmo
+honesty|honestidad
+justice|justicia
+nostalgia|nostalgia
+fingerprint|huella digital
+chameleon|camaleón`;
+const ES = Object.fromEntries(ES_RAW.trim().split("\n").map(l => l.split("|")));
+const WORDS = RAW.trim().split("\n").map(l => {
+  const p = l.split("|");
+  return { en: p[0], pt: p[1], es: ES[p[0]] || p[0], ve: +p[2], vp: +p[3] };
+});
+
+// ---------- helpers ----------
+const ROUND_MS = 180000;
+const MAX_PLAYERS = 3;
+const fold = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
+  .replace(/[.!?]+$/, "").replace(/^(a|an|the)\s+/, "").replace(/\s+/g, " ");
+function lev(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function isClose(g, ans) {
+  const a = fold(g), b = fold(ans);
+  if (!a || a === b) return false;
+  if (lev(a, b) <= 1) return true;
+  if (a.length === b.length) {
+    const d = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i);
+    return d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]];
+  }
+  return false;
+}
+// Full value to 10s, straight line to half value at 60s, nearest whole point, then one less after 60s.
+function pts(v, t) {
+  const f = x => Math.floor(x + 0.5);
+  let p;
+  if (t <= 10) p = v;
+  else if (t <= 60) p = f(v - v * (t - 10) / 100);
+  else p = f(v - v * 50 / 100) - 1;
+  return Math.max(1, p);
+}
+const valueFor = (e, lang) => lang === "en" ? e.ve : e.vp;
+const textFor = (e, lang) => lang === "en" ? e.en : lang === "es" ? e.es : e.pt;
+const rand = () => Math.random().toString(36).slice(2, 10);
+const MODE_NAME = { same: "Same Language", mixed: "Mixed Language", free: "Free Draw" };
+const LANG_NAME = { en: "English", pt: "Português", es: "Español" };
+
+// ---------- word lists ----------
+const KEY = "easySketchCustomV2";
+let custom = [];
+try { custom = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { custom = []; }
+custom.forEach(c => c.words.forEach(w => { if (w.es === undefined) { const m = WORDS.find(x => fold(x.en) === fold(w.en)); w.es = m ? m.es : ""; } }));
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(custom)); } catch (e) {} }
+let picked = new Set();
+// Standard lists ship with the game. Add entries here as they are made: {name, words:[{en,pt,ve,vp}]}
+const STANDARD = [];
+
+function lookup(q) {
+  const f = fold(q);
+  if (!f) return null;
+  return WORDS.find(w => fold(w.en) === f || fold(w.pt) === f || fold(w.es) === f) || null;
+}
+// Format: "dog" (looked up), or "dog = cachorro = perro" (Portuguese, then Spanish)
+function parseCustom(text) {
+  return text.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const parts = l.split("=").map(s => s.trim());
+    let en, pt, es;
+    if (parts.length > 1) { en = parts[0]; pt = parts[1]; es = parts[2] || ""; }
+    else { const m = lookup(l); en = m ? m.en : l; pt = m ? m.pt : ""; es = m ? m.es : ""; }
+    const m2 = WORDS.find(w => fold(w.en) === fold(en));
+    if (m2) { pt = pt || m2.pt; es = es || m2.es; }
+    return { en, pt, es, ve: m2 ? m2.ve : 15, vp: m2 ? m2.vp : 15 };
+  }).filter(w => w.en);
+}
+function suggest(q) {
+  const f = fold(q);
+  if (f.length < 3) return [];
+  return WORDS.filter(w => fold(w.en).startsWith(f) || fold(w.pt).startsWith(f)).slice(0, 5);
+}
+$("newWords").oninput = () => {
+  const last = $("newWords").value.split("\n").pop();
+  const box = $("suggest");
+  box.innerHTML = "";
+  if (last.includes("=")) return;
+  suggest(last).forEach(w => {
+    const b = document.createElement("button");
+    b.textContent = w.en + " → " + w.pt;
+    b.onclick = () => {
+      const lines = $("newWords").value.split("\n");
+      lines[lines.length - 1] = w.en + " = " + w.pt;
+      $("newWords").value = lines.join("\n") + "\n";
+      box.innerHTML = "";
+      $("newWords").focus();
+    };
+    box.append(b);
+  });
+};
+function renderTiles() {
+  const box = $("tiles");
+  box.innerHTML = "";
+  const gen = document.createElement("button");
+  gen.className = "tile on";
+  gen.innerHTML = "General<small>ranked · on</small>";
+  gen.disabled = false;
+  gen.onclick = () => {};
+  box.append(gen);
+  STANDARD.forEach(s => {
+    const t = document.createElement("button");
+    t.className = "tile" + (picked.has(s.name) ? " on" : "");
+    t.textContent = s.name;
+    const small = document.createElement("small");
+    small.textContent = "standard · " + s.words.length + " words";
+    t.append(small);
+    t.onclick = () => {
+      picked.has(s.name) ? picked.delete(s.name) : picked.add(s.name);
+      renderTiles();
+    };
+    box.append(t);
+  });
+  custom.forEach(c => {
+    const t = document.createElement("button");
+    t.className = "tile" + (picked.has(c.name) ? " on" : "");
+    t.textContent = c.name;
+    const small = document.createElement("small");
+    small.textContent = c.words.length + " words";
+    t.append(small);
+    const x = document.createElement("span");
+    x.className = "x";
+    x.textContent = "✕";
+    x.title = "Delete list";
+    x.onclick = e => {
+      e.stopPropagation();
+      custom = custom.filter(y => y.name !== c.name);
+      picked.delete(c.name);
+      persist();
+      renderTiles();
+    };
+    t.append(x);
+    t.onclick = () => {
+      picked.has(c.name) ? picked.delete(c.name) : picked.add(c.name);
+      renderTiles();
+    };
+    box.append(t);
+  });
+}
+$("newListBtn").onclick = () => $("editor").classList.toggle("hidden");
+$("cancelCat").onclick = () => $("editor").classList.add("hidden");
+$("saveCat").onclick = () => {
+  const name = $("newName").value.trim();
+  const words = parseCustom($("newWords").value);
+  if (!name) { $("saveMsg").textContent = "Give the list a name."; return; }
+  if (words.length < 3) { $("saveMsg").textContent = "Add at least 3 words."; return; }
+  custom = custom.filter(c => c.name !== name);
+  custom.push({ name, words });
+  picked.add(name);
+  if ($("shareChk").checked) shareList(name, words);
+  $("shareChk").checked = false;
+  persist();
+  renderTiles();
+  $("newName").value = "";
+  $("newWords").value = "";
+  $("saveMsg").textContent = "";
+  $("editor").classList.add("hidden");
+};
+$("howBtn").onclick = () => $("howBox").classList.toggle("hidden");
+
+// ---------- shared lists (from other players) ----------
+async function getDb() { return window.claude && await window.claude.use("db"); }
+async function shareList(name, words) {
+  try {
+    const db = await getDb();
+    if (!db) { status("Couldn't share the list here: the database isn't available in this view.", true); return; }
+    const id = fold(name).replace(/[^a-z0-9]+/g, "-").slice(0, 40) + "-" + rand();
+    await db.doc("wordlists/" + id).set({ name, by: myName || "Someone", words, date: Date.now() });
+    status('Shared "' + name + '". Others can find it under Find lists from others.');
+  } catch (e) { status("Couldn't share the list: " + e.message, true); }
+}
+$("browseBtn").onclick = () => {
+  const box = $("browseBox");
+  box.classList.toggle("hidden");
+  if (!box.classList.contains("hidden")) loadBrowse();
+};
+$("closeBrowse").onclick = () => $("browseBox").classList.add("hidden");
+async function loadBrowse() {
+  const box = $("browseList");
+  box.textContent = "Loading…";
+  try {
+    const db = await getDb();
+    if (!db) throw new Error("not available");
+    const res = await db.collection("wordlists").orderBy("date", "desc").limit(20).get();
+    const docs = (res && res.docs) || res || [];
+    const rows = docs.map(d => d.data ? d.data() : d).filter(r => r && r.name && Array.isArray(r.words));
+    if (!rows.length) { box.textContent = "No shared lists yet. Create a list and tick Share so others can find it."; return; }
+    box.innerHTML = "";
+    rows.forEach(r => {
+      const row = document.createElement("div");
+      row.style.cssText = "background:var(--tile);border-radius:14px;padding:10px 12px;margin:8px 0;display:flex;align-items:center;gap:10px";
+      const info = document.createElement("div");
+      info.style.flex = "1";
+      const nm = document.createElement("b");
+      nm.textContent = r.name;
+      const sub = document.createElement("div");
+      sub.className = "muted";
+      sub.textContent = r.words.length + " words · by " + (r.by || "someone");
+      info.append(nm, sub);
+      const add = document.createElement("button");
+      add.className = "tool-small";
+      add.textContent = "Add";
+      add.onclick = () => {
+        custom = custom.filter(c => c.name !== r.name);
+        custom.push({ name: r.name, words: r.words });
+        picked.add(r.name);
+        persist();
+        renderTiles();
+        add.textContent = "Added";
+        add.disabled = true;
+      };
+      row.append(info, add);
+      box.append(row);
+    });
+  } catch (e) {
+    box.textContent = "Lists from others aren't available in this view.";
+  }
+}
+// Words used in a game: every language any player speaks must have a translation.
+function buildPool() {
+  const langs = [...new Set(S.players.map(p => p.lang))];
+  const seen = new Set(), out = [];
+  const sources = [WORDS, ...STANDARD.filter(s => picked.has(s.name)).map(s => s.words), ...custom.filter(c => picked.has(c.name)).map(c => c.words)];
+  sources.forEach(list => list.forEach(e => {
+    const ok = langs.every(l => !!textFor(e, l));
+    const k = fold(e.en);
+    if (ok && !seen.has(k)) { seen.add(k); out.push(e); }
+  }));
+  return out;
+}
+
+// ---------- online state ----------
+let NS = null, R = null, role = null, code = "", me = rand(), myName = "", myLang = "en";
+let S = null, seqSeen = -1, recvAt = 0, lastWordNo = -1, lastFxId = -1, lastNoticeId = -1;
+let seq = 0;
+let myWordInfo = null;
+let helloLoop = null, tickLoop = null, hostLoop = null, clockLoop = null;
+let H = {};
+
+const playerOf = id => (S && S.players.find(p => p.id === id)) || null;
+const nameOf = id => { const p = playerOf(id); return p ? p.name : "Partner"; };
+const langOf = id => { const p = playerOf(id); return p ? p.lang : "en"; };
+const playerLangs = () => [...new Set(S.players.map(p => p.lang))];
+// The drawer passes to the next player in join order after every word.
+function nextDrawer() {
+  const ids = S.players.map(p => p.id);
+  return ids[(ids.indexOf(S.drawerId) + 1) % ids.length];
+}
+
+async function connect() {
+  status("Connecting to the room…");
+  let ns = null;
+  try {
+    if (window.claude && window.claude.use) {
+      ns = await Promise.race([
+        window.claude.use("room"),
+        new Promise(res => setTimeout(() => res(null), 12000))
+      ]);
+    }
+  } catch (e) { ns = null; }
+  if (!ns) {
+    status("Room service unavailable here. Diagnostic: claude object " + (window.claude ? "present" : "missing") + ", use() " + (window.claude && window.claude.use ? "exists" : "missing") + ". Send this message to Claude.", true);
+    return false;
+  }
+  NS = ns;
+  try {
+    const rc = code.toLowerCase();
+    R = {
+      emit: (topic, data) => NS.emit(topic, { room: rc, payload: data }).catch(() => {}),
+      on: (topic, fn) => NS.on(topic, m => { if (m.data && m.data.room === rc) fn(m.data.payload); }),
+      leave: () => {}
+    };
+  } catch (e) {
+    status("Couldn't open that room: " + e.message, true);
+    return false;
+  }
+  R.on("hello", d => { if (role === "host" && d.from !== me) onHello(d); });
+  R.on("state", d => { if (role !== "host" && d.from !== me) onState(d); });
+  R.on("word", d => { if (d.from !== me && d.to === me) onWord(d); });
+  R.on("stroke", d => { if (d.from !== me) drawSeg(d); });
+  R.on("undo", d => { if (d.from !== me) { strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
+  R.on("clear", d => { if (d.from !== me) clearCanvas(); });
+  R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
+  R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
+  R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
+  return true;
+}
+function showNote(k) {
+  $("guessMsg").textContent = k === "close" ? "Close! Check your spelling." : "Not quite, try again!";
+}
+
+$("createBtn").onclick = async () => {
+  try {
+    myName = $("myName").value.trim() || "Me";
+    myLang = $("myLang").value;
+    role = "host";
+    code = Array.from({ length: 4 }, () => "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+    if (!await connect()) return;
+    S = {
+      hostId: me, players: [{ id: me, name: myName, lang: myLang }],
+      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [],
+      drawerId: me, roundLeft: 180, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
+      reveal: null, fx: null, ranked: true, notice: null, seq: 0
+    };
+    H = { fxId: 0, noticeId: 0, pool: [], used: new Set(), answers: {}, schedule: {}, revealed: {} };
+    hostLoop = setInterval(broadcast, 1000);
+    tickLoop = setInterval(tick, 250);
+    enterRoom();
+    status("Room " + code + " is open. Share the code with your partner.");
+  } catch (e) {
+    status("Couldn't create the room: " + e.message, true);
+  }
+};
+
+$("joinBtn").onclick = async () => {
+  try {
+    myName = $("myName").value.trim() || "Partner";
+    myLang = $("myLang").value;
+    code = $("codeIn").value.trim().toUpperCase();
+    if (code.length < 3) { status("Type the room code your partner gave you.", true); return; }
+    role = "guest";
+    if (!await connect()) return;
+    const hello = () => R.emit("hello", { from: me, name: myName, lang: myLang });
+    hello();
+    helloLoop = setInterval(hello, 1500);
+    clockLoop = setInterval(updateClocks, 200);
+    enterRoom();
+    status("Joining room " + code + "…");
+  } catch (e) {
+    status("Couldn't join: " + e.message, true);
+  }
+};
+
+$("freeMenuBtn").onclick = async () => {
+  try {
+    myName = $("myName").value.trim() || "Me";
+    myLang = $("myLang").value;
+    role = "host";
+    code = "SOLO";
+    if (!await connect()) return;
+    $("status").classList.add("hidden");
+    S = {
+      hostId: me, players: [{ id: me, name: myName, lang: myLang }],
+      mode: "free", sameLang: myLang, phase: "free", score: 0, words: 0, log: [],
+      drawerId: me, roundLeft: 0, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
+      reveal: null, fx: null, ranked: false, notice: null, seq: 0
+    };
+    H = { fxId: 0, noticeId: 0, pool: [], used: new Set(), answers: {}, schedule: {}, revealed: {} };
+    hostLoop = setInterval(broadcast, 1000);
+    enterRoom();
+  } catch (e) {
+    status("Couldn't start Free Draw: " + e.message, true);
+  }
+};
+
+function enterRoom() {
+  $("setup").classList.add("hidden");
+  $("room").classList.remove("hidden");
+  if (role === "host") clockLoop = setInterval(updateClocks, 200);
+  render();
+}
+$("leaveBtn").onclick = () => { try { R && R.leave(); } catch (e) {} location.reload(); };
+
+// ---------- host: lobby ----------
+function computeMode() {
+  const l = S.players.map(p => p.lang);
+  return l.every(x => x === l[0]) ? "same" : "mixed";
+}
+function applyAutoMode() {
+  const prev = S.mode;
+  S.mode = computeMode();
+  S.sameLang = S.players[0].lang;
+  if (S.players.length > 1 && prev !== S.mode && S.phase === "lobby") {
+    S.notice = { id: ++H.noticeId, text: S.mode === "mixed"
+      ? "Languages differ, so this game switched to Mixed Language."
+      : "Everyone chose the same language: Same Language." };
+  }
+}
+function onHello(d) {
+  const lang = ["en", "pt", "es"].includes(d.lang) ? d.lang : "en";
+  const name = String(d.name || "Partner").slice(0, 20);
+  const p = S.players.find(x => x.id === d.from);
+  if (p) {
+    if (S.phase === "lobby") { p.name = name; p.lang = lang; }
+  } else {
+    if (S.phase !== "lobby" || S.players.length >= MAX_PLAYERS) return;
+    S.players.push({ id: d.from, name, lang });
+  }
+  applyAutoMode();
+  broadcast();
+  render();
+}
+
+$("startBtn").onclick = () => {
+  if (role !== "host") return;
+  if (S.players.length < 2) { status("Your partner needs to join before you start.", true); return; }
+  H.pool = buildPool();
+  if (H.pool.length < 2) { status("Not enough words for these languages. Add words or pick different languages.", true); return; }
+  S.ranked = picked.size === 0;
+  S.phase = "playing";
+  S.score = 0; S.words = 0; S.log = [];
+  S.drawerId = S.hostId;
+  H.used = new Set();
+  H.roundEnd = Date.now() + ROUND_MS;
+  startWord();
+};
+$("freeBtn").onclick = () => {
+  if (role !== "host") return;
+  S.mode = "free";
+  S.phase = "free";
+  broadcast(); render();
+};
+$("endFreeBtn").onclick = () => {
+  if (code === "SOLO") { location.reload(); return; }
+  if (role !== "host") return;
+  S.phase = "lobby";
+  applyAutoMode();
+  broadcast(); render();
+};
+$("againBtn").onclick = () => {
+  if (role !== "host") return;
+  S.phase = "lobby"; S.score = 0; applyAutoMode();
+  broadcast(); render();
+};
+
+// ---------- host: rounds ----------
+function startWord() {
+  let avail = H.pool.filter(e => !H.used.has(e.en));
+  if (!avail.length) { H.used = new Set(); avail = H.pool; }
+  H.cur = avail[Math.floor(Math.random() * avail.length)];
+  H.used.add(H.cur.en);
+  const langs = playerLangs();
+  H.answers = {}; H.schedule = {}; H.revealed = {};
+  S.masks = {}; S.letters = {}; S.wordVals = {};
+  langs.forEach(l => {
+    const ans = textFor(H.cur, l);
+    H.answers[l] = ans;
+    let count = 0;
+    for (let i = 0; i < ans.length; i++) if (ans[i] !== " ") count++;
+    S.letters[l] = count;
+    S.wordVals[l] = valueFor(H.cur, l);
+    const n = Math.max(0, count - 2);
+    H.schedule[l] = n === 0 ? [] : n === 1 ? [10] : Array.from({ length: n }, (_, k) => 10 + k * 50 / (n - 1));
+    H.revealed[l] = new Set();
+    S.masks[l] = makeMask(l);
+  });
+  H.wordStart = Date.now();
+  S.reveal = null;
+  S.phase = "playing";
+  S.wordNo++;
+  H.drawerMsg = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, dl: langOf(S.drawerId), langs, mode: S.mode };
+  if (S.drawerId === me) { myWordInfo = H.drawerMsg; }
+  else { R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg)); }
+  clearCanvas();
+  R.emit("clear", { from: me });
+  broadcast();
+  render();
+}
+function makeMask(l) {
+  return Array.from(H.answers[l], (c, i) => c === " " ? "" : (H.revealed[l].has(i) ? c : "_")).join(" ");
+}
+function revealOne(l) {
+  const ans = H.answers[l];
+  const cand = [];
+  for (let i = 0; i < ans.length; i++) if (ans[i] !== " " && !H.revealed[l].has(i)) cand.push(i);
+  if (!cand.length) return;
+  H.revealed[l].add(cand[Math.floor(Math.random() * cand.length)]);
+  S.masks[l] = makeMask(l);
+}
+function tick() {
+  if (role !== "host" || !S || !H.roundEnd) return;
+  const now = Date.now();
+  S.roundLeft = Math.max(0, (H.roundEnd - now) / 1000);
+  if (S.phase === "playing") {
+    S.wordAge = (now - H.wordStart) / 1000;
+    let changed = false;
+    Object.keys(H.schedule).forEach(l => {
+      while (H.schedule[l].length && S.wordAge >= H.schedule[l][0]) { H.schedule[l].shift(); revealOne(l); changed = true; }
+    });
+    if (changed) { broadcast(); render(); }
+  }
+  if ((S.phase === "playing" || S.phase === "reveal") && S.roundLeft <= 0) endRound();
+}
+function doGuess(from, text) {
+  if (!S || S.phase !== "playing" || from === S.drawerId || !playerOf(from)) return;
+  const g = String(text || "").trim();
+  if (!fold(g)) return;
+  const who = nameOf(from);
+  const lang = langOf(from);
+  const ans = H.answers[lang];
+  if (fold(g) === fold(ans)) {
+    const age = (Date.now() - H.wordStart) / 1000;
+    const gain = pts(valueFor(H.cur, lang), age);
+    S.score += gain;
+    S.words++;
+    pushLog(who, g, "correct", gain);
+    S.fx = { type: "gain", amount: gain, id: ++H.fxId };
+    S.reveal = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es };
+    S.phase = "reveal";
+    S.drawerId = nextDrawer();
+    broadcast(); render();
+    H.nextTimer = setTimeout(() => {
+      if (S && S.phase === "reveal" && Date.now() < H.roundEnd) startWord();
+    }, 2500);
+  } else if (isClose(g, ans)) {
+    pushLog(who, g, "close", 0);
+    if (from === me) showNote("close"); else R.emit("note", { from: me, to: from, k: "close" });
+    broadcast(); render();
+  } else {
+    pushLog(who, g, "wrong", 0);
+    if (from === me) showNote("wrong"); else R.emit("note", { from: me, to: from, k: "wrong" });
+    broadcast(); render();
+  }
+}
+function doSkip(from) {
+  if (!S || S.phase !== "playing" || from !== S.drawerId) return;
+  S.score -= 5;
+  pushLog(nameOf(from), "(skipped)", "skip", -5);
+  S.fx = { type: "skip", amount: -5, id: ++H.fxId };
+  S.drawerId = nextDrawer();
+  startWord();
+}
+function pushLog(name, text, r, p) {
+  S.log.push({ n: name, t: text, r, p });
+  if (S.log.length > 30) S.log.shift();
+}
+function endRound() {
+  clearTimeout(H.nextTimer);
+  S.phase = "over";
+  S.roundLeft = 0;
+  S.final = { score: S.score, words: S.words };
+  if (S.ranked) saveScore();
+  broadcast(); render();
+}
+async function saveScore() {
+  try {
+    const db = window.claude && await window.claude.use("db");
+    if (!db) { S.saved = false; return; }
+    await db.doc("scores/" + code + "-" + Date.now()).set({
+      names: S.players.map(p => p.name), mode: S.mode, score: S.score, words: S.words, date: Date.now()
+    });
+    S.saved = true;
+  } catch (e) { S.saved = false; }
+  broadcast(); render();
+}
+function broadcast() {
+  if (role !== "host" || !R || !S) return;
+  S.seq = ++seq;
+  R.emit("state", { from: me, seq: S.seq, S });
+  if (S.drawerId !== me && H.drawerMsg && S.phase === "playing") {
+    R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg));
+  }
+}
+
+// ---------- client: receive ----------
+function onState(d) {
+  if (d.seq <= seqSeen) return;
+  seqSeen = d.seq;
+  const firstState = !S;
+  S = d.S;
+  recvAt = Date.now();
+  if (helloLoop) { clearInterval(helloLoop); helloLoop = null; }
+  if (firstState) status("Connected to room " + code + ".");
+  if (S.wordNo !== lastWordNo) {
+    lastWordNo = S.wordNo;
+    clearCanvas();
+    if (S.drawerId !== me) myWordInfo = null;
+  }
+  if (S.fx && S.fx.id !== lastFxId) { lastFxId = S.fx.id; playFx(S.fx); }
+  if (S.notice && S.notice.id !== lastNoticeId) { lastNoticeId = S.notice.id; showNotice(S.notice.text); }
+  render();
+}
+function onWord(d) { myWordInfo = { en: d.en, pt: d.pt, es: d.es, dl: d.dl, langs: d.langs, mode: d.mode }; render(); }
+
+let noticeTimer = null;
+function showNotice(text) {
+  const el = $("noticeBox");
+  el.textContent = text;
+  el.classList.remove("hidden");
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => el.classList.add("hidden"), 6000);
+}
+function playFx(fx) {
+  const el = $("flash");
+  el.classList.remove("flashing"); void el.offsetWidth;
+  if (fx.type === "skip") {
+    el.classList.add("flashing");
+    const g = $("stage");
+    g.classList.remove("tilt"); void g.offsetWidth; g.classList.add("tilt");
+  }
+  const t = document.createElement("div");
+  t.className = "float " + (fx.amount >= 0 ? "gain" : "loss");
+  t.textContent = (fx.amount >= 0 ? "+" : "−") + Math.abs(fx.amount);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 1200);
+}
+
+// ---------- render ----------
+function ageNow() {
+  if (role === "host") return (Date.now() - H.wordStart) / 1000;
+  return S.wordAge + (Date.now() - recvAt) / 1000;
+}
+function roundLeftNow() {
+  if (role === "host") return Math.max(0, (H.roundEnd - Date.now()) / 1000);
+  return Math.max(0, S.roundLeft - (Date.now() - recvAt) / 1000);
+}
+function updateClocks() {
+  if (!S) return;
+  if (S.phase === "playing" || S.phase === "reveal") {
+    const l = Math.ceil(roundLeftNow());
+    $("timer").textContent = Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
+    if (S.drawerId !== me && S.phase === "playing" && S.wordVals && S.wordVals[myLang] !== undefined)
+      $("worth").textContent = pts(S.wordVals[myLang], ageNow());
+  } else {
+    $("timer").textContent = "";
+  }
+}
+
+function render() {
+  if (!S) return;
+  const isHost = role === "host";
+  const phase = S.phase;
+  document.body.classList.toggle("wide", phase === "free");
+  $("appbar").classList.toggle("hidden", phase === "free" && code === "SOLO");
+  $("lobbyBox").classList.toggle("hidden", phase !== "lobby");
+  $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free"));
+  $("overBox").classList.toggle("hidden", phase !== "over");
+  $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "over"));
+  $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
+  $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
+  if (phase === "lobby" || phase === "free" || phase === "over") $("timer").textContent = "";
+
+  if (phase === "lobby") {
+    $("codeShow").textContent = code;
+    let html = S.players.map((p, i) =>
+      "<div class=\"player\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (i === 0 ? " · host" : "") + "</span></div>").join("");
+    for (let i = S.players.length; i < MAX_PLAYERS; i++)
+      html += "<div class=\"player empty\"><b>Waiting…</b><span>for partner</span></div>";
+    $("playersBox").innerHTML = html;
+    $("modeLine").textContent = S.players.length > 1
+      ? "Mode: " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
+      : "";
+    $("lobbyText").textContent = isHost
+      ? (S.players.length > 1 ? "Ready when you are." : "Share this code with your partner.")
+      : "Waiting for the host to start…";
+    $("hostCtl").classList.toggle("hidden", !isHost);
+    $("startBtn").disabled = S.players.length < 2;
+    return;
+  }
+
+  if (phase === "free") {
+    $("drawerPanel").classList.add("hidden");
+    $("guessPanel").classList.add("hidden");
+    $("revealBox").classList.add("hidden");
+    $("endFreeBtn").classList.toggle("hidden", !isHost);
+    $("endFreeBtn").textContent = code === "SOLO" ? "Menu" : "Lobby";
+    return;
+  }
+  $("endFreeBtn").classList.add("hidden");
+
+  if (phase === "over") {
+    $("overTitle").textContent = "Round over!";
+    $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
+    $("overRanked").textContent = S.ranked
+      ? (S.saved === false ? "Ranked game, but the leaderboard couldn't be saved here." : "Ranked game: saved to the leaderboard.")
+      : "Casual game (custom lists used): not on the leaderboard.";
+    $("againBtn").classList.toggle("hidden", !isHost);
+    renderLog();
+    return;
+  }
+
+  // playing / reveal
+  const isDrawer = S.drawerId === me;
+  $("drawerPanel").classList.toggle("hidden", !isDrawer);
+  $("guessPanel").classList.toggle("hidden", isDrawer || phase !== "playing");
+  $("revealBox").classList.toggle("hidden", phase !== "reveal");
+  if (phase === "reveal" && S.reveal) {
+    $("revealBox").innerHTML = "<div class=\"section-title\" style=\"margin:0\">Got it!</div><div class=\"mid\">" + ["en", ...playerLangs()].filter((l, i, a) => a.indexOf(l) === i).map(l => S.reveal[l]).filter(Boolean).map(esc).join(" · ") + "</div><p class=\"muted\" style=\"margin:6px 0 0\">Next word coming up…</p>";
+  }
+  if (isDrawer) {
+    const w = myWordInfo;
+    const pick = (x, l) => (l === "en" ? x.en : l === "es" ? x.es : x.pt) || "";
+    $("dWord").textContent = w ? (pick(w, w.dl) || "…") : "…";
+    const others = w && w.mode === "mixed" ? w.langs.filter(l => l !== w.dl) : [];
+    $("dWordOther").textContent = w ? others.map(l => pick(w, l)).filter(Boolean).join(" · ") : "";
+    $("skipBtn").disabled = phase !== "playing";
+  } else {
+    $("gLangName").textContent = LANG_NAME[myLang];
+    $("mask").textContent = (S.masks && S.masks[myLang]) || "";
+    $("letterCount").textContent = ((S.letters && S.letters[myLang]) || 0) + " letters";
+    const playing = phase === "playing";
+    $("guessIn").disabled = !playing;
+    $("guessBtn").disabled = !playing;
+    if (!playing) $("guessMsg").textContent = "";
+  }
+  renderLog();
+  updateClocks();
+}
+function renderLog() {
+  const rows = (S.log || []).slice().reverse().slice(0, 12).map(x => {
+    const tag = x.r === "correct" ? "<span class=\"gain\">✓ +" + x.p + "</span>"
+      : x.r === "skip" ? "<span class=\"loss\">skipped −5</span>"
+      : x.r === "close" ? "<span style=\"color:#b7791f\">close</span>" : "<span class=\"muted\">✗</span>";
+    return "<div>" + esc(x.n) + ": " + esc(x.t) + " " + tag + "</div>";
+  });
+  $("logBox").innerHTML = "<div style=\"font-weight:900;margin-bottom:4px\">Guesses</div>" + (rows.join("") || "<div class=\"muted\">None yet</div>");
+}
+
+// ---------- leaderboard ----------
+$("boardBtn").onclick = loadBoard;
+async function loadBoard() {
+  const list = $("boardList");
+  list.innerHTML = "<li>Loading…</li>";
+  try {
+    const db = window.claude && await window.claude.use("db");
+    if (!db) throw new Error("no db");
+    const res = await db.collection("scores").orderBy("score", "desc").limit(10).get();
+    const docs = (res && res.docs) || res || [];
+    const rows = docs.map(d => d.data ? d.data() : d);
+    list.innerHTML = rows.length ? rows.map(r => {
+      const names = Array.isArray(r.names) ? r.names : [r.names && r.names.host, r.names && r.names.guest];
+      return "<li>" + esc(names.filter(Boolean).join(" + ")) + " — " + r.score + " pts (" + r.words + " words)</li>";
+    }).join("")
+      : "<li>No ranked games yet.</li>";
+  } catch (e) {
+    list.innerHTML = "<li>Leaderboard isn't available in this view.</li>";
+  }
+}
+
+// ---------- drawing ----------
+const cv = $("cv");
+const ctx = cv.getContext("2d");
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+let drawing = false, lastPt = null, color = "#000000", size = 8, curSid = null, pickMode = false;
+let strokes = [];
+const PALETTE = ["#000000", "#ffffff", "#888888", "#8b5a2b", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"];
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
+}
+function clearCanvas() { ctx.clearRect(0, 0, cv.width, cv.height); strokes = []; }
+function paint(d) {
+  ctx.strokeStyle = d.c;
+  ctx.lineWidth = d.w;
+  ctx.beginPath();
+  ctx.moveTo(d.x0, d.y0);
+  ctx.lineTo(d.x1, d.y1);
+  ctx.stroke();
+}
+function drawSeg(d) {
+  if (d.sid) {
+    let s = strokes.find(x => x.sid === d.sid);
+    if (!s) { s = { sid: d.sid, owner: d.from, segs: [] }; strokes.push(s); }
+    s.segs.push(d);
+  }
+  paint(d);
+}
+function redraw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  strokes.forEach(s => s.segs.forEach(paint));
+}
+function undoLast() {
+  if (!canDraw()) return;
+  let idx = -1;
+  for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].owner === me) { idx = i; break; }
+  if (idx < 0) return;
+  const sid = strokes[idx].sid;
+  strokes.splice(idx, 1);
+  redraw();
+  R.emit("undo", { from: me, sid });
+}
+function pickAt(e) {
+  const p = pos(e);
+  const d = ctx.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data;
+  const hex = d[3] === 0 ? "#ffffff" : "#" + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, "0")).join("");
+  color = hex;
+  $("customColor").value = hex;
+  document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
+  pickMode = false;
+  $("pickBtn").textContent = "Pick color";
+  cv.style.cursor = "crosshair";
+}
+function canDraw() {
+  if (!S) return false;
+  return S.phase === "free" || (S.phase === "playing" && S.drawerId === me);
+}
+cv.onpointerdown = e => {
+  if (pickMode) { pickAt(e); return; }
+  if (!canDraw()) return;
+  drawing = true;
+  cv.setPointerCapture(e.pointerId);
+  lastPt = pos(e);
+  curSid = me + "-" + rand();
+  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: lastPt.x + 0.01, y1: lastPt.y, c: color, w: size };
+  drawSeg(seg);
+  R.emit("stroke", seg);
+};
+cv.onpointermove = e => {
+  if (!drawing || !canDraw()) return;
+  const p = pos(e);
+  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size };
+  drawSeg(seg);
+  R.emit("stroke", seg);
+  lastPt = p;
+};
+cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
+
+PALETTE.forEach((c, i) => {
+  const s = document.createElement("span");
+  s.className = "swatch" + (i === 0 ? " sel" : "");
+  s.style.background = c;
+  s.style.border = c === "#ffffff" ? "2px solid #c5cde3" : "2px solid #fff";
+  s.onclick = () => {
+    color = c;
+    document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
+    s.classList.add("sel");
+  };
+  $("swatches").append(s);
+});
+$("customColor").oninput = e => { color = e.target.value; document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel")); };
+document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
+  size = +b.dataset.size;
+  document.querySelectorAll(".sz").forEach(x => x.classList.remove("sel"));
+  b.classList.add("sel");
+});
+$("eraseBtn").onclick = () => {
+  color = "#ffffff"; size = 22;
+  document.querySelectorAll(".sz").forEach(x => x.classList.remove("sel"));
+  document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
+};
+$("clearBtn").onclick = () => {
+  if (!canDraw()) return;
+  clearCanvas();
+  R.emit("clear", { from: me });
+};
+$("undoBtn").onclick = undoLast;
+$("pickBtn").onclick = () => {
+  if (!canDraw()) return;
+  pickMode = !pickMode;
+  $("pickBtn").textContent = pickMode ? "Tap canvas…" : "Pick color";
+  cv.style.cursor = pickMode ? "copy" : "crosshair";
+};
+
+// ---------- player actions ----------
+$("guessBtn").onclick = sendGuess;
+$("guessIn").onkeydown = e => { if (e.key === "Enter") sendGuess(); };
+function sendGuess() {
+  const t = $("guessIn").value;
+  if (!fold(t)) return;
+  $("guessIn").value = "";
+  if (role === "host") doGuess(me, t); else R.emit("guess", { from: me, text: t });
+}
+$("skipBtn").onclick = () => {
+  if (role === "host") doSkip(me); else R.emit("skip", { from: me });
+};
+
+// ---------- start ----------
+renderTiles();
+</script>
+</body>
+</html>
