@@ -70,6 +70,7 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lane h4{margin:0 0 8px;font-size:.9rem;color:var(--ink2);text-align:center;text-transform:uppercase;letter-spacing:.06em}
 .lane .player{flex:none;margin-bottom:8px;cursor:pointer}
 .lane .player.empty{cursor:default}
+.roleline{text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:16px;padding:9px 12px;margin:8px 0}
 @keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-90px);opacity:0}}
 #flash{position:fixed;inset:0;background:#e35d5d;opacity:0;pointer-events:none;z-index:15}
 .flashing{animation:flash .8s}
@@ -163,6 +164,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 
 <!-- ROOM -->
 <div id="room" class="hidden">
+  <div id="roleLine" class="roleline hidden"></div>
   <div class="appbar" id="appbar">
     <div class="stat"><b id="scoreLine">0</b><span>Team</span></div>
     <div class="stat"><b id="wsLine">0</b><span>Words · Skips</span></div>
@@ -1315,6 +1317,8 @@ function render() {
   const inRound = phase === "playing" || phase === "reveal" || phase === "ready";
   document.body.classList.toggle("wide", phase === "free" || inRound);
   $("stage").classList.toggle("round", inRound);
+  $("roleLine").classList.toggle("hidden", !inRound);
+  if (inRound) $("roleLine").textContent = S.drawerId === me ? "You are the drawer" : "You are a guesser";
   $("appbar").classList.toggle("hidden", phase === "free" && code === "SOLO");
   $("lobbyBox").classList.toggle("hidden", phase !== "lobby");
   $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free" || phase === "ready"));
