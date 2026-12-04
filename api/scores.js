@@ -1,0 +1,65 @@
+// Leaderboard: saves ranked round results and returns the top scores. Stored in Neon Postgres.
+const { neon } = require("@neondatabase/serverless");
+
+let sql = null;
+let ready = null;
+
+function db() {
+  if (!sql) sql = neon(process.env.DATABASE_URL);
+  return sql;
+}
+
+function init() {
+  if (!ready) {
+    const q = db();
+    ready = q`CREATE TABLE IF NOT EXISTS easysketch_scores (
+        id BIGSERIAL PRIMARY KEY,
+        team TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        words INTEGER NOT NULL,
+        skips INTEGER NOT NULL,
+        players TEXT NOT NULL,
+        mode TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`.catch(e => { ready = null; throw e; });
+  }
+  return ready;
+}
+
+module.exports = async (req, res) => {
+  try {
+    if (!process.env.DATABASE_URL) {
+      return res.status(500).json({ error: "DATABASE_URL is not set in Vercel" });
+    }
+    await init();
+    const q = db();
+
+    if (req.method === "GET") {
+      const rows = await q`SELECT team, score, words, skips, players, mode FROM easysketch_scores
+        ORDER BY score DESC, created_at ASC LIMIT 20`;
+      return res.status(200).json({ rows });
+    }
+
+    if (req.method === "POST") {
+      const b = req.body || {};
+      const team = String(b.team || "").trim().slice(0, 30);
+      const players = String(b.players || "").trim().slice(0, 200);
+      const score = Math.round(Number(b.score));
+      const words = Math.round(Number(b.words));
+      const skips = Math.round(Number(b.skips));
+      const mode = b.mode === "mixed" ? "mixed" : "same";
+      if (!team) return res.status(400).json({ error: "Type a team name first." });
+      if (![score, words, skips].every(n => Number.isFinite(n) && Math.abs(n) <= 100000)) {
+        return res.status(400).json({ error: "Bad score." });
+      }
+      if (words < 0 || skips < 0) return res.status(400).json({ error: "Bad score." });
+      await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode)
+        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode})`;
+      return res.status(200).json({ ok: true });
+    }
+
+    return res.status(405).json({ error: "Method not allowed" });
+  } catch (e) {
+    return res.status(500).json({ error: String(e.message || e) });
+  }
+};

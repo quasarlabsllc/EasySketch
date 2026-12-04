@@ -116,6 +116,12 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
   </div>
 
   <div class="card">
+    <div class="section-title">Leaderboard</div>
+    <ol id="boardList" class="muted"></ol>
+    <button id="boardBtn" class="alt big">Refresh</button>
+  </div>
+
+  <div class="card">
     <div class="section-title">Word lists</div>
     <div id="tiles" class="tiles"></div>
     <button id="newListBtn" class="alt big" style="margin-top:12px">+ Create a new word list</button>
@@ -159,6 +165,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 <div id="room" class="hidden">
   <div class="appbar" id="appbar">
     <div class="stat"><b id="scoreLine">0</b><span>Team</span></div>
+    <div class="stat"><b id="wsLine">0</b><span>Words · Skips</span></div>
     <div style="text-align:center"><span class="pill" id="topInfo"></span></div>
     <div class="stat"><b class="timer" id="timer"></b><span>Time</span></div>
     <button class="alt tool-small" id="leaveBtn">Leave</button>
@@ -254,9 +261,14 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
     <div class="section-title" id="overTitle"></div>
     <div id="overText" class="mid"></div>
     <p class="muted" id="overRanked"></p>
-    <div class="section-title" style="margin-top:12px">Leaderboard</div>
-    <ol id="boardList" class="muted"></ol>
-    <div class="row"><button id="boardBtn" class="alt">Refresh</button><button id="againBtn">Lobby</button></div>
+    <div id="saveRow">
+      <div class="row">
+        <input type="text" id="teamIn" placeholder="Team name" maxlength="30">
+        <button id="saveScoreBtn" class="fit">Save</button>
+      </div>
+      <p class="muted" id="saveMsg"></p>
+    </div>
+    <div class="row"><button id="againBtn">Lobby</button></div>
   </div>
 </div>
 </div>
@@ -1034,7 +1046,8 @@ $("startBtn").onclick = () => {
   if (H.pool.length < 2) { status("Not enough words for these languages. Add words or pick different languages.", true); return; }
   S.ranked = picked.size === 0;
   S.phase = "playing";
-  S.score = 0; S.words = 0; S.log = []; S.scores = {};
+  S.score = 0; S.words = 0; S.skips = 0; S.log = []; S.scores = {};
+  $("teamIn").value = "";
   S.drawers = drawerList();
   if (!S.drawers.length) S.drawers = [S.hostId];
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
@@ -1064,6 +1077,7 @@ $("againBtn").onclick = () => {
 // ---------- host: rounds ----------
 // Pre-game: nothing runs until everyone presses Ready. A majority pressing Skip picks a random drawer.
 function startReady() {
+  savedThisRound = false;
   S.phase = "ready";
   S.ready = {};
   S.skipVotes = {};
@@ -1098,6 +1112,11 @@ function checkReady() {
     S.ready = {};
     broadcast(); render();
   }
+}
+function buildQueue() {
+  const a = H.pool.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  H.queue = a.slice(0, 100);
 }
 function beginWord() {
   if (!H.queue || !H.queue.length) buildQueue();
@@ -1188,6 +1207,7 @@ function doGuess(from, text) {
 function doSkip(from) {
   if (!S || S.phase !== "playing" || from !== S.drawerId) return;
   S.score -= 5;
+  S.skips = (S.skips || 0) + 1;
   S.scores = S.scores || {};
   const dsc = S.scores[from] || { pts: 0, words: 0 };
   dsc.pts -= 5; S.scores[from] = dsc;
@@ -1204,19 +1224,7 @@ function endRound() {
   clearTimeout(H.nextTimer);
   S.phase = "over";
   S.roundLeft = 0;
-  S.final = { score: S.score, words: S.words };
-  if (S.ranked) saveScore();
-  broadcast(); render();
-}
-async function saveScore() {
-  try {
-    const db = window.claude && await window.claude.use("db");
-    if (!db) { S.saved = false; return; }
-    await db.doc("scores/" + code + "-" + Date.now()).set({
-      names: S.players.map(p => p.name), mode: S.mode, score: S.score, words: S.words, date: Date.now()
-    });
-    S.saved = true;
-  } catch (e) { S.saved = false; }
+  S.final = { score: S.score, words: S.words, skips: S.skips || 0 };
   broadcast(); render();
 }
 function broadcast() {
@@ -1313,6 +1321,12 @@ function render() {
   $("roundBoard").classList.toggle("hidden", !inRound);
   if (inRound) renderBoard();
   $("readyPanel").classList.toggle("hidden", phase !== "ready");
+  $("overBox").classList.toggle("hidden", phase !== "over");
+  $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "over"));
+  $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
+  $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
+  $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
+  if (phase === "lobby" || phase === "free" || phase === "over") $("timer").textContent = "";
   if (phase === "ready") {
     const readyN = S.players.filter(p => S.ready && S.ready[p.id]).length;
     const voteN = S.players.filter(p => S.skipVotes && S.skipVotes[p.id]).length;
@@ -1377,8 +1391,11 @@ function render() {
     $("overTitle").textContent = "Round over!";
     $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
     $("overRanked").textContent = S.ranked
-      ? (S.saved === false ? "Ranked game, but the leaderboard couldn't be saved here." : "Ranked game: saved to the leaderboard.")
+      ? "Ranked game. Type a team name to save it to the leaderboard."
       : "Casual game (custom lists used): not on the leaderboard.";
+    $("saveRow").classList.toggle("hidden", !isHost);
+    $("saveScoreBtn").disabled = !S.ranked || savedThisRound;
+    if (isHost && !$("teamIn").value) $("teamIn").value = S.players.map(p => p.name).join(" + ").slice(0, 30);
     $("againBtn").classList.toggle("hidden", !isHost);
     renderLog();
     return;
@@ -1431,25 +1448,45 @@ function renderLog() {
 }
 
 // ---------- leaderboard ----------
+// ---------- leaderboard ----------
+let savedThisRound = false;
 $("boardBtn").onclick = loadBoard;
+$("saveScoreBtn").onclick = saveScore;
 async function loadBoard() {
   const list = $("boardList");
   list.innerHTML = "<li>Loading…</li>";
   try {
-    const db = window.claude && await window.claude.use("db");
-    if (!db) throw new Error("no db");
-    const res = await db.collection("scores").orderBy("score", "desc").limit(10).get();
-    const docs = (res && res.docs) || res || [];
-    const rows = docs.map(d => d.data ? d.data() : d);
-    list.innerHTML = rows.length ? rows.map(r => {
-      const names = Array.isArray(r.names) ? r.names : [r.names && r.names.host, r.names && r.names.guest];
-      return "<li>" + esc(names.filter(Boolean).join(" + ")) + " — " + r.score + " pts (" + r.words + " words)</li>";
-    }).join("")
+    const r = await fetch("/api/scores");
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "failed");
+    list.innerHTML = j.rows.length
+      ? j.rows.map(x => "<li>" + esc(x.team) + " — " + x.score + " pts · " + x.words + " words · " + x.skips + " skips</li>").join("")
       : "<li>No ranked games yet.</li>";
   } catch (e) {
-    list.innerHTML = "<li>Leaderboard isn't available in this view.</li>";
+    list.innerHTML = "<li>Couldn't load the leaderboard: " + esc(e.message) + "</li>";
   }
 }
+async function saveScore() {
+  const team = $("teamIn").value.trim();
+  if (!team) { $("saveMsg").textContent = "Type a team name first."; return; }
+  $("saveMsg").textContent = "Saving…";
+  try {
+    const r = await fetch("/api/scores", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ team, score: S.final.score, words: S.final.words, skips: S.final.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "failed");
+    savedThisRound = true;
+    $("saveMsg").textContent = "Saved to the leaderboard.";
+    $("saveScoreBtn").disabled = true;
+    loadBoard();
+  } catch (e) {
+    $("saveMsg").textContent = "Couldn't save: " + e.message;
+  }
+}
+loadBoard();
 
 // ---------- drawing ----------
 const cv = $("cv");
