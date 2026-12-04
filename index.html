@@ -855,8 +855,9 @@ const playerLangs = () => [...new Set(S.players.map(p => p.lang))];
 function drawerList() {
   return S.players.map(p => p.id).filter(id => (S.drawers || []).includes(id));
 }
+// Take-turns mode: the drawer passes to the next present player, in join order, after every word.
 function nextDrawer() {
-  const ids = drawerList();
+  const ids = S.turnMode === "rotate" ? S.players.map(p => p.id) : drawerList();
   if (!ids.length) return S.drawerId;
   return ids[(ids.indexOf(S.drawerId) + 1) % ids.length];
 }
