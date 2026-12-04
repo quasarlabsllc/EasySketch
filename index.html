@@ -59,6 +59,17 @@ label{display:block;font-size:.9rem;font-weight:800;color:var(--ink);margin-bott
 .float{position:fixed;left:50%;top:40%;font-size:2.6rem;font-weight:900;animation:up 1.2s forwards;pointer-events:none;z-index:20}
 .bigpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(3rem,14vw,9rem);font-weight:900;color:transparent;-webkit-text-stroke:2px #333;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:25;animation:bigpop 1.4s ease-out forwards}
 @keyframes bigpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:.5;transform:translate(-50%,-50%) scale(1.05)}70%{opacity:.5}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+#roundBoard{position:fixed;right:14px;bottom:14px;width:240px;max-height:42vh;overflow:auto;margin:0;padding:10px 12px;opacity:.72;font-size:.82rem;z-index:15;pointer-events:none}
+body.wide #stage.round{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:18px;align-items:start}
+body.wide #stage.round #cv{grid-column:1;grid-row:1}
+body.wide #stage.round .tools{grid-column:1;grid-row:2;margin-top:0}
+body.wide #stage.round > .card:not(#roundBoard){grid-column:2}
+body.wide .log{left:14px;transform:none;width:300px}
+.lanes{display:flex;gap:12px;margin:12px 0}
+.lane{flex:1;min-width:0;background:#f4f6fc;border-radius:18px;padding:8px}
+.lane h4{margin:0 0 8px;font-size:.9rem;color:var(--ink2);text-align:center;text-transform:uppercase;letter-spacing:.06em}
+.lane .player{flex:none;margin-bottom:8px;cursor:pointer}
+.lane .player.empty{cursor:default}
 @keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-90px);opacity:0}}
 #flash{position:fixed;inset:0;background:#e35d5d;opacity:0;pointer-events:none;z-index:15}
 .flashing{animation:flash .8s}
@@ -173,11 +184,11 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 
     <div class="card hidden" id="readyPanel">
       <div class="row" style="align-items:center">
-        <div>
-          <div class="muted" id="readyText"></div>
-          <div class="big-word" id="readyCount">--</div>
+        <div><div class="muted" id="readyText"></div></div>
+        <div style="display:flex;gap:8px;flex:0 0 auto">
+          <button id="readyBtn" class="fit">Ready</button>
+          <button id="skipVoteBtn" class="alt fit">Skip</button>
         </div>
-        <button id="readyBtn" class="fit">Ready</button>
       </div>
     </div>
 
@@ -876,11 +887,8 @@ async function connect() {
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
   R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
-  R.on("ready", d => {
-    if (role !== "host" || !S || S.phase !== "countdown" || !playerOf(d.from)) return;
-    S.ready = S.ready || {}; S.ready[d.from] = true;
-    broadcast(); render();
-  });
+  R.on("ready", d => { if (role === "host" && playerOf(d.from)) castVote("ready", d.from); });
+  R.on("skipvote", d => { if (role === "host" && playerOf(d.from)) castVote("skip", d.from); });
   return true;
 }
 function showNote(k) {
@@ -995,6 +1003,7 @@ function onHello(d) {
 // Remove anyone who has stopped checking in, so a closed tab can't hold up the game.
 function hostTick() {
   if (role !== "host" || !S) return;
+  if (S.phase === "ready") { checkReady(); if (S.phase !== "ready") return; }
   H.seen = H.seen || {};
   const now = Date.now();
   const goneIds = S.players.filter(p => p.id !== me && now - (H.seen[p.id] || 0) > 20000).map(p => p.id);
@@ -1031,8 +1040,7 @@ $("startBtn").onclick = () => {
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
   if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
   buildQueue();
-  H.roundEnd = Date.now() + ROUND_MS;
-  startWord();
+  startReady();
 };
 $("freeBtn").onclick = () => {
   if (role !== "host") return;
@@ -1054,20 +1062,42 @@ $("againBtn").onclick = () => {
 };
 
 // ---------- host: rounds ----------
-// Before each word: a 15-second countdown. Everyone pressing Ready starts it early.
-function startWord() {
-  S.phase = "countdown";
+// Pre-game: nothing runs until everyone presses Ready. A majority pressing Skip picks a random drawer.
+function startReady() {
+  S.phase = "ready";
   S.ready = {};
+  S.skipVotes = {};
   S.reveal = null;
   myWordInfo = null;
-  H.readyUntil = Date.now() + 15000;
-  S.readyLeft = 15;
   broadcast(); render();
 }
-function buildQueue() {
-  const a = H.pool.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  H.queue = a.slice(0, 100);
+function castVote(kind, id) {
+  if (!S || S.phase !== "ready") return;
+  const key = kind === "ready" ? "ready" : "skipVotes";
+  S[key] = S[key] || {};
+  S[key][id] = true;
+  checkReady();
+  broadcast(); render();
+}
+function checkReady() {
+  if (role !== "host" || !S || S.phase !== "ready") return;
+  const n = S.players.length;
+  if (n && S.players.every(p => S.ready && S.ready[p.id])) {
+    if (!drawerList().includes(S.drawerId)) S.drawerId = drawerList()[0] || me;
+    H.roundEnd = Date.now() + ROUND_MS;
+    S.roundLeft = ROUND_MS / 1000;
+    beginWord();
+    return;
+  }
+  const votes = S.players.filter(p => S.skipVotes && S.skipVotes[p.id]).length;
+  if (n && votes * 2 > n) {
+    const pick = S.players[Math.floor(Math.random() * n)].id;
+    if (S.turnMode === "rotate") S.drawerId = drawerList().length ? drawerList()[Math.floor(Math.random() * drawerList().length)] : pick;
+    else { S.drawers = [pick]; S.drawerId = pick; }
+    S.skipVotes = {};
+    S.ready = {};
+    broadcast(); render();
+  }
 }
 function beginWord() {
   if (!H.queue || !H.queue.length) buildQueue();
@@ -1114,11 +1144,6 @@ function tick() {
   if (role !== "host" || !S || !H.roundEnd) return;
   const now = Date.now();
   S.roundLeft = Math.max(0, (H.roundEnd - now) / 1000);
-  if (S.phase === "countdown") {
-    S.readyLeft = Math.max(0, (H.readyUntil - now) / 1000);
-    const allReady = S.players.length > 0 && S.players.every(p => S.ready && S.ready[p.id]);
-    if (allReady || now >= H.readyUntil) { beginWord(); return; }
-  }
   if (S.phase === "playing") {
     S.wordAge = (now - H.wordStart) / 1000;
     let changed = false;
@@ -1127,7 +1152,7 @@ function tick() {
     });
     if (changed) { broadcast(); render(); }
   }
-  if ((S.phase === "playing" || S.phase === "reveal" || S.phase === "countdown") && S.roundLeft <= 0) endRound();
+  if ((S.phase === "playing" || S.phase === "reveal") && S.roundLeft <= 0) endRound();
 }
 function doGuess(from, text) {
   if (!S || S.phase !== "playing" || from === S.drawerId || !playerOf(from)) return;
@@ -1263,13 +1288,8 @@ function roundLeftNow() {
   if (role === "host") return Math.max(0, (H.roundEnd - Date.now()) / 1000);
   return Math.max(0, S.roundLeft - (Date.now() - recvAt) / 1000);
 }
-function readyLeftNow() {
-  if (role === "host") return Math.max(0, (H.readyUntil - Date.now()) / 1000);
-  return Math.max(0, (S.readyLeft || 0) - (Date.now() - recvAt) / 1000);
-}
 function updateClocks() {
   if (!S) return;
-  if (S.phase === "countdown") $("readyCount").textContent = Math.ceil(readyLeftNow()) + "s";
   if (S.phase === "playing" || S.phase === "reveal") {
     const l = Math.ceil(roundLeftNow());
     $("timer").textContent = Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
@@ -1284,65 +1304,62 @@ function render() {
   if (!S) return;
   const isHost = role === "host";
   const phase = S.phase;
-  document.body.classList.toggle("wide", phase === "free");
+  const inRound = phase === "playing" || phase === "reveal" || phase === "ready";
+  document.body.classList.toggle("wide", phase === "free" || inRound);
+  $("stage").classList.toggle("round", inRound);
   $("appbar").classList.toggle("hidden", phase === "free" && code === "SOLO");
   $("lobbyBox").classList.toggle("hidden", phase !== "lobby");
-  $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free" || phase === "countdown"));
-  const inRound = phase === "playing" || phase === "reveal" || phase === "countdown";
+  $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free" || phase === "ready"));
   $("roundBoard").classList.toggle("hidden", !inRound);
   if (inRound) renderBoard();
-  $("readyPanel").classList.toggle("hidden", phase !== "countdown");
-  if (phase === "countdown") {
-    const iAmReady = !!(S.ready && S.ready[me]);
-    const n = S.players.filter(p => S.ready && S.ready[p.id]).length;
-    $("readyText").textContent = (S.drawerId === me ? "You draw next. " : "Next word soon. ") + n + " of " + S.players.length + " ready";
-    $("readyBtn").disabled = iAmReady;
-    $("readyBtn").textContent = iAmReady ? "Ready ✓" : "Ready";
+  $("readyPanel").classList.toggle("hidden", phase !== "ready");
+  if (phase === "ready") {
+    const readyN = S.players.filter(p => S.ready && S.ready[p.id]).length;
+    const voteN = S.players.filter(p => S.skipVotes && S.skipVotes[p.id]).length;
+    $("readyText").textContent = (S.drawerId === me ? "You draw first. " : "") + readyN + " of " + S.players.length + " ready · " + voteN + " voting skip (a majority picks a random drawer)";
+    $("readyBtn").disabled = !!(S.ready && S.ready[me]);
+    $("readyBtn").textContent = S.ready && S.ready[me] ? "Ready ✓" : "Ready";
+    $("skipVoteBtn").disabled = !!(S.skipVotes && S.skipVotes[me]);
   }
-  $("overBox").classList.toggle("hidden", phase !== "over");
-  $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "over"));
-  $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
-  $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
-  if (phase === "lobby" || phase === "free" || phase === "over") $("timer").textContent = "";
-
   if (phase === "lobby") {
     $("codeShow").textContent = code;
-    let html = S.players.map((p, i) => {
-      const draws = (S.drawers || []).includes(p.id);
-      return "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (i === 0 ? " · host" : "") + (draws ? " · draws" : " · guesses") + "</span></div>";
-    }).join("");
-    if (S.players.length < 2) html += "<div class=\"player empty\"><b>Waiting…</b><span>for partner</span></div>";
-    $("playersBox").innerHTML = html;
+    const drawers = S.drawers || [];
+    const left = S.players.filter(p => drawers.includes(p.id));
+    const right = S.players.filter(p => !drawers.includes(p.id));
+    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : "") + "</span></div>";
+    const none = "<div class=\"player empty\"><b>Nobody yet</b></div>";
+    $("playersBox").className = "lanes";
+    $("playersBox").innerHTML =
+      "<div class=\"lane\"><h4>Draws</h4>" + (left.map(card).join("") || none) + "</div>" +
+      "<div class=\"lane\"><h4>Guesses</h4>" + (right.map(card).join("") || none) + "</div>";
     $("playersBox").querySelectorAll("[data-id]").forEach(el => {
       el.onclick = () => {
         if (role !== "host") return;
         const id = el.dataset.id;
-        if (S.turnMode !== "rotate") {
-          S.drawers = [id]; S.drawerId = id;
+        const cur = S.drawers || [];
+        if (cur.includes(id)) {
+          if (S.turnMode !== "rotate" || cur.length === 1) return; // one drawer: tap another player to swap
+          S.drawers = cur.filter(x => x !== id);
         } else {
-          const cur = S.drawers || [];
-          if (cur.includes(id)) {
-            if (cur.length === 1) return; // keep at least one drawer
-            S.drawers = cur.filter(x => x !== id);
-            if (S.drawerId === id) S.drawerId = S.drawers[0];
-          } else {
-            S.drawers = cur.concat([id]);
-          }
+          S.drawers = S.turnMode === "rotate" ? cur.concat([id]) : [id];
         }
+        if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
         broadcast(); render();
       };
     });
+    const canStart = S.players.length >= 2 && right.length >= 1 && (S.turnMode === "rotate" ? left.length >= 1 : left.length === 1);
     $("modeLine").textContent = S.players.length > 1
       ? S.players.length + " players · " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
       : "";
     $("turnBtn").textContent = S.turnMode === "rotate" ? "Mode: take turns drawing" : "Mode: one drawer for the whole round";
     $("lobbyText").textContent = isHost
-      ? (S.players.length > 1
-          ? (S.turnMode === "rotate" ? "Tap players to mark who draws. The drawers take turns; everyone else guesses." : "Tap a player to choose the drawer. Everyone else guesses.")
-          : "Share this code with your partner.")
+      ? (S.players.length < 2 ? "Share this code with your partner."
+        : canStart ? "Ready when you are."
+        : S.turnMode === "rotate" ? "Put at least one player on the Draws side."
+        : "Put exactly one player on the Draws side to start.")
       : "Waiting for the host to start…";
     $("hostCtl").classList.toggle("hidden", !isHost);
-    $("startBtn").disabled = S.players.length < 2;
+    $("startBtn").disabled = !canStart;
     return;
   }
 
@@ -1559,8 +1576,10 @@ function sendGuess() {
   if (role === "host") doGuess(me, t); else R.emit("guess", { from: me, text: t });
 }
 $("readyBtn").onclick = () => {
-  if (role === "host") { S.ready = S.ready || {}; S.ready[me] = true; broadcast(); render(); }
-  else R.emit("ready", { from: me });
+  if (role === "host") castVote("ready", me); else R.emit("ready", { from: me });
+};
+$("skipVoteBtn").onclick = () => {
+  if (role === "host") castVote("skip", me); else R.emit("skipvote", { from: me });
 };
 $("skipBtn").onclick = () => {
   if (role === "host") doSkip(me); else R.emit("skip", { from: me });
