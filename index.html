@@ -134,7 +134,7 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
       <p><b>Same Language:</b> everyone plays in one language. <b>Mixed Language:</b> the drawer sees the word in their language with the translations, and each guesser sees blanks in their own language. <b>Free Draw:</b> doodle with no timer and no points.</p>
       <p><b>Players:</b> up to 24. In the lobby, choose <b>one drawer</b> for the whole round, or <b>take turns</b>, where the drawer changes after every word, whether it was guessed or skipped.</p>
       <p><b>Round:</b> 3 minutes. Each word has its own clock, which starts when the word appears. Players share one team score.</p>
-      <p><b>Points:</b> each word has a base value from 10 to 30. For the first 10 seconds it's worth full value. From 11 to 60 seconds it drops in a straight line to half value, rounded to the nearest whole point. After 60 seconds it drops by one more point. Points use the guesser's language.</p>
+      <p><b>Points:</b> each word has a base value from 15 to 45. For the first 10 seconds it's worth full value. From 11 to 60 seconds it drops in a straight line to half value, rounded to the nearest whole point. After 60 seconds it drops by one more point. Points use the guesser's language.</p>
       <p><b>Wrong guesses</b> are free. A guess one letter off (or a swapped pair of letters) shows "close". <b>Skipping</b> a word costs 5 points.</p>
       <p><b>Hints:</b> after 10 seconds, letters appear automatically. Short words get fewer hints, and the last two letters never appear.</p>
       <p><b>Accents are not needed.</b> Typing "sao" counts as "são".</p>
@@ -167,6 +167,18 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 
   <!-- stage: playing, reveal, free draw -->
   <div id="stage" class="hidden">
+    <div class="card hidden" id="roundBoard"></div>
+
+    <div class="card hidden" id="readyPanel">
+      <div class="row" style="align-items:center">
+        <div>
+          <div class="muted" id="readyText"></div>
+          <div class="big-word" id="readyCount">--</div>
+        </div>
+        <button id="readyBtn" class="fit">Ready</button>
+      </div>
+    </div>
+
     <div class="card hidden" id="drawerPanel">
       <div class="row" style="align-items:flex-start">
         <div>
@@ -587,7 +599,7 @@ function pts(v, t) {
   else p = f(v - v * 50 / 100) - 1;
   return Math.max(1, p);
 }
-const valueFor = (e, lang) => lang === "en" ? e.ve : e.vp;
+const valueFor = (e, lang) => Math.round((lang === "en" ? e.ve : e.vp) * 1.5);
 const textFor = (e, lang) => lang === "en" ? e.en : lang === "es" ? e.es : e.pt;
 const rand = () => Math.random().toString(36).slice(2, 10);
 const MODE_NAME = { same: "Same Language", mixed: "Mixed Language", free: "Free Draw" };
@@ -862,6 +874,11 @@ async function connect() {
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
   R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
+  R.on("ready", d => {
+    if (role !== "host" || !S || S.phase !== "countdown" || !playerOf(d.from)) return;
+    S.ready = S.ready || {}; S.ready[d.from] = true;
+    broadcast(); render();
+  });
   return true;
 }
 function showNote(k) {
@@ -877,7 +894,7 @@ $("createBtn").onclick = async () => {
     if (!await connect()) return;
     S = {
       hostId: me, players: [{ id: me, name: myName, lang: myLang }],
-      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], turnMode: "one", drawers: [me],
+      mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], scores: {}, turnMode: "one", drawers: [me],
       drawerId: me, roundLeft: 180, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
       reveal: null, fx: null, ranked: true, notice: null, seq: 0
     };
@@ -1006,7 +1023,7 @@ $("startBtn").onclick = () => {
   if (H.pool.length < 2) { status("Not enough words for these languages. Add words or pick different languages.", true); return; }
   S.ranked = picked.size === 0;
   S.phase = "playing";
-  S.score = 0; S.words = 0; S.log = [];
+  S.score = 0; S.words = 0; S.log = []; S.scores = {};
   S.drawers = drawerList();
   if (!S.drawers.length) S.drawers = [S.hostId];
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
@@ -1035,7 +1052,17 @@ $("againBtn").onclick = () => {
 };
 
 // ---------- host: rounds ----------
+// Before each word: a 15-second countdown. Everyone pressing Ready starts it early.
 function startWord() {
+  S.phase = "countdown";
+  S.ready = {};
+  S.reveal = null;
+  myWordInfo = null;
+  H.readyUntil = Date.now() + 15000;
+  S.readyLeft = 15;
+  broadcast(); render();
+}
+function beginWord() {
   let avail = H.pool.filter(e => !H.used.has(e.en));
   if (!avail.length) { H.used = new Set(); avail = H.pool; }
   H.cur = avail[Math.floor(Math.random() * avail.length)];
@@ -1082,6 +1109,11 @@ function tick() {
   if (role !== "host" || !S || !H.roundEnd) return;
   const now = Date.now();
   S.roundLeft = Math.max(0, (H.roundEnd - now) / 1000);
+  if (S.phase === "countdown") {
+    S.readyLeft = Math.max(0, (H.readyUntil - now) / 1000);
+    const allReady = S.players.length > 0 && S.players.every(p => S.ready && S.ready[p.id]);
+    if (allReady || now >= H.readyUntil) { beginWord(); return; }
+  }
   if (S.phase === "playing") {
     S.wordAge = (now - H.wordStart) / 1000;
     let changed = false;
@@ -1090,7 +1122,7 @@ function tick() {
     });
     if (changed) { broadcast(); render(); }
   }
-  if ((S.phase === "playing" || S.phase === "reveal") && S.roundLeft <= 0) endRound();
+  if ((S.phase === "playing" || S.phase === "reveal" || S.phase === "countdown") && S.roundLeft <= 0) endRound();
 }
 function doGuess(from, text) {
   if (!S || S.phase !== "playing" || from === S.drawerId || !playerOf(from)) return;
@@ -1104,6 +1136,10 @@ function doGuess(from, text) {
     const gain = pts(valueFor(H.cur, lang), age);
     S.score += gain;
     S.words++;
+    S.scores = S.scores || {};
+    const sc = S.scores[from] || { pts: 0, words: 0 };
+    sc.pts += gain; sc.words++;
+    S.scores[from] = sc;
     pushLog(who, g, "correct", gain);
     S.fx = { type: "gain", amount: gain, id: ++H.fxId };
     S.reveal = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es };
@@ -1126,6 +1162,9 @@ function doGuess(from, text) {
 function doSkip(from) {
   if (!S || S.phase !== "playing" || from !== S.drawerId) return;
   S.score -= 5;
+  S.scores = S.scores || {};
+  const dsc = S.scores[from] || { pts: 0, words: 0 };
+  dsc.pts -= 5; S.scores[from] = dsc;
   pushLog(nameOf(from), "(skipped)", "skip", -5);
   S.fx = { type: "skip", amount: -5, id: ++H.fxId };
   if (S.turnMode === "rotate") S.drawerId = nextDrawer();
@@ -1214,8 +1253,13 @@ function roundLeftNow() {
   if (role === "host") return Math.max(0, (H.roundEnd - Date.now()) / 1000);
   return Math.max(0, S.roundLeft - (Date.now() - recvAt) / 1000);
 }
+function readyLeftNow() {
+  if (role === "host") return Math.max(0, (H.readyUntil - Date.now()) / 1000);
+  return Math.max(0, (S.readyLeft || 0) - (Date.now() - recvAt) / 1000);
+}
 function updateClocks() {
   if (!S) return;
+  if (S.phase === "countdown") $("readyCount").textContent = Math.ceil(readyLeftNow()) + "s";
   if (S.phase === "playing" || S.phase === "reveal") {
     const l = Math.ceil(roundLeftNow());
     $("timer").textContent = Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
@@ -1233,7 +1277,18 @@ function render() {
   document.body.classList.toggle("wide", phase === "free");
   $("appbar").classList.toggle("hidden", phase === "free" && code === "SOLO");
   $("lobbyBox").classList.toggle("hidden", phase !== "lobby");
-  $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free"));
+  $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free" || phase === "countdown"));
+  const inRound = phase === "playing" || phase === "reveal" || phase === "countdown";
+  $("roundBoard").classList.toggle("hidden", !inRound);
+  if (inRound) renderBoard();
+  $("readyPanel").classList.toggle("hidden", phase !== "countdown");
+  if (phase === "countdown") {
+    const iAmReady = !!(S.ready && S.ready[me]);
+    const n = S.players.filter(p => S.ready && S.ready[p.id]).length;
+    $("readyText").textContent = (S.drawerId === me ? "You draw next. " : "Next word soon. ") + n + " of " + S.players.length + " ready";
+    $("readyBtn").disabled = iAmReady;
+    $("readyBtn").textContent = iAmReady ? "Ready ✓" : "Ready";
+  }
   $("overBox").classList.toggle("hidden", phase !== "over");
   $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "over"));
   $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
@@ -1304,7 +1359,7 @@ function render() {
 
   // playing / reveal
   const isDrawer = S.drawerId === me;
-  $("drawerPanel").classList.toggle("hidden", !isDrawer);
+  $("drawerPanel").classList.toggle("hidden", !isDrawer || phase !== "playing");
   $("guessPanel").classList.toggle("hidden", isDrawer || phase !== "playing");
   $("revealBox").classList.toggle("hidden", phase !== "reveal");
   if (phase === "reveal" && S.reveal) {
@@ -1328,6 +1383,15 @@ function render() {
   }
   renderLog();
   updateClocks();
+}
+function renderBoard() {
+  const sc = S.scores || {};
+  const rows = S.players.map(p => ({ p, pts: (sc[p.id] && sc[p.id].pts) || 0, words: (sc[p.id] && sc[p.id].words) || 0 }))
+    .sort((a, b) => b.pts - a.pts);
+  const my = rows.findIndex(r => r.p.id === me);
+  const head = my >= 0 ? "You: " + rows[my].pts + " pts · " + rows[my].words + " words · #" + (my + 1) + " of " + rows.length : "";
+  $("roundBoard").innerHTML = "<div style=\"font-weight:900\">" + esc(head) + "</div>" + rows.map((r, i) =>
+    "<div>" + (i + 1) + ". " + esc(r.p.name) + (r.p.id === me ? " (you)" : "") + " — " + r.pts + " pts · " + r.words + " words" + (r.p.id === S.drawerId ? " · drawing" : "") + "</div>").join("");
 }
 function renderLog() {
   const rows = (S.log || []).slice().reverse().slice(0, 12).map(x => {
@@ -1484,6 +1548,10 @@ function sendGuess() {
   $("guessIn").value = "";
   if (role === "host") doGuess(me, t); else R.emit("guess", { from: me, text: t });
 }
+$("readyBtn").onclick = () => {
+  if (role === "host") { S.ready = S.ready || {}; S.ready[me] = true; broadcast(); render(); }
+  else R.emit("ready", { from: me });
+};
 $("skipBtn").onclick = () => {
   if (role === "host") doSkip(me); else R.emit("skip", { from: me });
 };
