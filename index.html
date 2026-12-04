@@ -934,6 +934,7 @@ async function connect() {
   R.on("stroke", d => { if (d.from !== me) drawSeg(d); });
   R.on("undo", d => { if (d.from !== me) { strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
   R.on("clear", d => { if (d.from !== me) clearCanvas(); });
+  R.on("restore", d => { if (d.from !== me) { strokes = d.strokes || []; redraw(); } });
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
   R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
@@ -1233,6 +1234,7 @@ function beginWord() {
   if (S.drawerId === me) { myWordInfo = H.drawerMsg; }
   else { R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg)); }
   clearCanvas();
+  clearHistory = [];
   R.emit("clear", { from: me });
   broadcast();
   render();
@@ -1650,11 +1652,19 @@ function redraw() {
   ctx.clearRect(0, 0, cv.width, cv.height);
   strokes.forEach(s => s.segs.forEach(paint));
 }
+// Undo removes your last stroke. If you have none left, undo brings back the last Clear.
+let clearHistory = [];
 function undoLast() {
   if (!canDraw()) return;
   let idx = -1;
   for (let i = strokes.length - 1; i >= 0; i--) if (strokes[i].owner === me) { idx = i; break; }
-  if (idx < 0) return;
+  if (idx < 0) {
+    if (!clearHistory.length) return;
+    strokes = clearHistory.pop();
+    redraw();
+    R.emit("restore", { from: me, strokes });
+    return;
+  }
   const sid = strokes[idx].sid;
   strokes.splice(idx, 1);
   redraw();
@@ -1745,6 +1755,7 @@ $("eraseBtn").onclick = () => {
 };
 $("clearBtn").onclick = () => {
   if (!canDraw()) return;
+  clearHistory.push(strokes.slice());
   clearCanvas();
   R.emit("clear", { from: me });
 };
