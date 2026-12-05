@@ -1,6 +1,7 @@
 // Leaderboard: saves ranked round results and returns the top scores. Stored in Neon Postgres.
 const { neon } = require("@neondatabase/serverless");
 
+const LISTS = ["general", "animals", "food", "actions"];
 let sql = null;
 let ready = null;
 
@@ -22,6 +23,7 @@ function init() {
         mode TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`.then(() => q`ALTER TABLE easysketch_scores ADD COLUMN IF NOT EXISTS play TEXT NOT NULL DEFAULT 'one'`)
+      .then(() => q`ALTER TABLE easysketch_scores ADD COLUMN IF NOT EXISTS list TEXT NOT NULL DEFAULT 'general'`)
       .catch(e => { ready = null; throw e; });
   }
   return ready;
@@ -37,8 +39,9 @@ module.exports = async (req, res) => {
 
     if (req.method === "GET") {
       const play = (req.query && req.query.play) === "rotate" ? "rotate" : "one";
+      const list = LISTS.includes(req.query && req.query.list) ? req.query.list : "general";
       const rows = await q`SELECT team, score, words, skips, players, mode FROM easysketch_scores
-        WHERE play = ${play} ORDER BY score DESC, created_at ASC LIMIT 20`;
+        WHERE play = ${play} AND list = ${list} ORDER BY score DESC, created_at ASC LIMIT 20`;
       return res.status(200).json({ rows });
     }
 
@@ -51,13 +54,14 @@ module.exports = async (req, res) => {
       const skips = Math.round(Number(b.skips));
       const mode = b.mode === "mixed" ? "mixed" : "same";
       const play = b.play === "rotate" ? "rotate" : "one";
+      const list = LISTS.includes(b.list) ? b.list : "general";
       if (!team) return res.status(400).json({ error: "Type a team name first." });
       if (![score, words, skips].every(n => Number.isFinite(n) && Math.abs(n) <= 100000)) {
         return res.status(400).json({ error: "Bad score." });
       }
       if (words < 0 || skips < 0) return res.status(400).json({ error: "Bad score." });
-      await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode, play)
-        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode}, ${play})`;
+      await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode, play, list)
+        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode}, ${play}, ${list})`;
       return res.status(200).json({ ok: true });
     }
 

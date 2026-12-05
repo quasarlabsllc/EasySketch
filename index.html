@@ -160,6 +160,8 @@ body.lg .app{zoom:1.12}
 .modebar select:disabled{opacity:1;border-color:var(--edge)}
 .modebar p{margin:6px 2px 0}
 .boardmode{margin:4px 0 8px;padding:8px 12px;font-size:.92rem}
+.boardsel{display:flex;gap:8px}
+.boardsel .boardmode{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -252,7 +254,7 @@ body.lg .app{zoom:1.12}
   <div class="home-col">
   <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
-    <select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select>
+    <div class="boardsel"><select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><select id="boardList2" class="boardmode" aria-label="Leaderboard word list"><option value="general">General</option><option value="animals">Animals</option><option value="food">Food and drink</option><option value="actions">Actions</option></select></div>
     <div id="boardList"></div>
   </div>
 
@@ -742,7 +744,264 @@ whisper|sussurrar|22|22
 sneeze|espirrar|17|17
 yawn|bocejar|17|17
 wink|piscar|18|19
-snore|roncar|19|19`;
+snore|roncar|19|19
+tiger|tigre|15|15
+leopard|leopardo|17|17
+cheetah|guepardo|18|19
+panda|panda|15|15
+gorilla|gorila|17|17
+parrot|papagaio|15|16
+peacock|pavão|19|19
+swan|cisne|15|15
+flamingo|flamingo|18|18
+seal|foca|15|15
+walrus|morsa|19|19
+jellyfish|água-viva|17|18
+starfish|estrela-do-mar|16|17
+seahorse|cavalo-marinho|19|20
+lobster|lagosta|18|18
+shrimp|camarão|16|16
+scorpion|escorpião|18|18
+ladybug|joaninha|16|17
+dragonfly|libélula|19|19
+caterpillar|lagarta|17|18
+hedgehog|ouriço|17|18
+skunk|gambá|19|20
+raccoon|guaxinim|19|20
+beaver|castor|17|17
+otter|lontra|17|18
+moose|alce|17|17
+donkey|burro|14|14
+rooster|galo|15|15
+goose|ganso|15|15
+pigeon|pombo|15|15
+hamster|hamster|14|14
+bull|touro|14|14
+llama|lhama|16|16
+koala|coala|16|16
+peach|pêssego|15|16
+plum|ameixa|15|16
+mango|manga|14|14
+kiwi|kiwi|14|14
+blueberry|mirtilo|17|18
+raspberry|framboesa|17|18
+cucumber|pepino|14|14
+lettuce|alface|15|15
+cabbage|repolho|16|17
+peas|ervilhas|16|17
+beans|feijão|15|16
+eggplant|berinjela|17|18
+sausage|salsicha|15|15
+bacon|bacon|14|15
+steak|bife|15|15
+fried egg|ovo frito|15|15
+hot dog|cachorro-quente|16|16
+french fries|batatas fritas|16|16
+noodles|macarrão|15|16
+spaghetti|espaguete|16|16
+cereal|cereal|15|15
+waffle|waffle|16|16
+toast|torrada|14|14
+jam|geleia|16|16
+chocolate|chocolate|13|13
+candy|doce|14|14
+lollipop|pirulito|16|17
+cupcake|cupcake|16|17
+pie|torta|15|16
+juice|suco|13|13
+tea|chá|13|13
+sugar|açúcar|14|14
+salt|sal|13|13
+olive|azeitona|16|16
+peanut|amendoim|17|18
+walnut|noz|17|17
+eat|comer|12|12
+drink|beber|12|12
+walk|caminhar|12|12
+fall|cair|13|13
+kick|chutar|14|15
+sit|sentar|12|12
+open|abrir|13|13
+clap|aplaudir|15|15
+point|apontar|16|17
+carry|carregar|16|16
+dig|cavar|15|15
+fight|lutar|16|16
+surf|surfar|17|17
+ski|esquiar|16|16
+skate|patinar|16|16
+drive|dirigir|16|17
+blow|soprar|16|16
+brush teeth|escovar os dentes|18|19
+take a photo|tirar uma foto|17|18
+talk|falar|14|14
+listen|ouvir|16|16
+think|pensar|18|18
+hide|esconder|17|18
+shout|gritar|15|15
+tickle|fazer cócegas|19|19
+knit|tricotar|20|20
+juggle|fazer malabarismo|21|21
+fishing|pescar|14|14
+fan|ventilador|15|15
+remote control|controle remoto|17|17
+radio|rádio|15|15
+headphones|fones de ouvido|17|18
+speaker|caixa de som|18|19
+wallet|carteira|16|16
+watch|relógio de pulso|16|17
+belt|cinto|15|15
+tie|gravata|16|16
+boots|botas|13|13
+sandals|sandálias|14|14
+scarf|cachecol|16|16
+mask|máscara|15|15
+helmet|capacete|16|16
+comb|pente|14|14
+perfume|perfume|16|16
+lipstick|batom|16|17
+needle|agulha|17|17
+button|botão|14|14
+zipper|zíper|18|18
+envelope|envelope|15|16
+stamp|selo|16|17
+calendar|calendário|17|17
+ruler|régua|15|15
+eraser|borracha|15|16
+notebook|caderno|15|15
+globe|globo terrestre|17|18
+trophy|troféu|16|16
+medal|medalha|16|16
+gift|presente|13|14
+dice|dado|15|15
+playing cards|cartas de baralho|15|16
+puzzle|quebra-cabeça|17|18
+teddy bear|ursinho de pelúcia|16|17
+doll|boneca|15|15
+trampoline|cama elástica|19|19
+shovel|pá|16|16
+hose|mangueira|18|18
+wheelbarrow|carrinho de mão|21|22
+barrel|barril|17|17
+rope|corda|14|14
+chain|corrente|16|16
+padlock|cadeado|18|18
+hill|colina|14|14
+valley|vale|18|18
+ocean|oceano|15|15
+rock|pedra|13|13
+sand|areia|14|14
+shell|concha|14|14
+iceberg|iceberg|19|19
+galaxy|galáxia|21|21
+sunrise|nascer do sol|18|18
+sunset|pôr do sol|18|18
+fog|névoa|19|19
+storm|tempestade|18|18
+wind|vento|16|16
+ice|gelo|14|14
+garden|jardim|15|15
+farm|fazenda|15|16
+city|cidade|16|16
+skyscraper|arranha-céu|19|20
+tower|torre|15|15
+bakery|padaria|17|17
+library|biblioteca|17|17
+museum|museu|19|19
+airport|aeroporto|19|19
+zoo|zoológico|16|16
+circus|circo|17|17
+stadium|estádio|19|19
+playground|parquinho|18|19
+supermarket|supermercado|19|19
+gas station|posto de gasolina|21|21
+fountain|fonte|17|17
+windmill|moinho de vento|19|20
+baby|bebê|11|11
+boy|menino|11|11
+girl|menina|11|11
+man|homem|11|11
+woman|mulher|11|11
+mother|mãe|13|13
+father|pai|13|13
+grandmother|avó|15|15
+wife|esposa|18|18
+twins|gêmeos|17|17
+nurse|enfermeira|16|16
+dentist|dentista|17|17
+judge|juiz|20|20
+pilot|piloto|18|18
+singer|cantor|16|16
+painter|pintor|17|17
+scientist|cientista|20|20
+mechanic|mecânico|19|19
+waiter|garçom|17|18
+baker|padeiro|17|17
+soldier|soldado|18|18
+thief|ladrão|18|18
+detective|detetive|20|20
+superhero|super-herói|19|19
+angel|anjo|18|18
+fairy|fada|17|17
+vampire|vampiro|18|18
+Santa Claus|Papai Noel|17|17
+mummy|múmia|20|20
+finger|dedo|13|13
+thumb|polegar|17|17
+knee|joelho|15|15
+elbow|cotovelo|17|17
+shoulder|ombro|16|16
+neck|pescoço|14|14
+belly|barriga|14|14
+lips|lábios|14|14
+eyebrow|sobrancelha|17|16
+cheek|bochecha|18|18
+chin|queixo|17|18
+footprint|pegada|18|18
+shorts|short|14|15
+skirt|saia|14|14
+sweater|suéter|14|14
+swimsuit|maiô|16|17
+pajamas|pijama|15|15
+uniform|uniforme|18|18
+costume|fantasia|17|17
+cap|boné|13|13
+happiness|felicidade|25|25
+sadness|tristeza|25|25
+anger|raiva|23|24
+fear|medo|22|22
+surprise|surpresa|23|23
+love|amor|21|21
+time|tempo|24|24
+luck|sorte|25|25
+dream|sonho|20|20
+nightmare|pesadelo|23|23
+secret|segredo|24|24
+speed|velocidade|24|24
+peace|paz|24|24
+war|guerra|22|22
+danger|perigo|23|23
+magic|magia|21|21
+echo|eco|24|24
+balance|equilíbrio|25|25
+traffic|trânsito|24|24
+pollution|poluição|25|25
+recycling|reciclagem|24|24
+democracy|democracia|28|28
+energy|energia|26|26
+idea|ideia|23|23
+birthday|aniversário|17|17
+vacation|férias|20|20
+wedding|casamento|18|18
+fireworks|fogos de artifício|19|20
+parade|desfile|20|20
+picnic|piquenique|18|18
+party|festa|16|16
+concert|show|19|20
+movie|filme|16|16
+theater|teatro|19|19
+marathon|maratona|21|21
+race|corrida|16|16`;
 const ES_RAW = `dog|perro
 cat|gato
 sun|sol
@@ -1057,12 +1316,278 @@ whisper|susurrar
 sneeze|estornudar
 yawn|bostezar
 wink|guiñar
-snore|roncar`;
+snore|roncar
+tiger|tigre
+leopard|leopardo
+cheetah|guepardo
+panda|panda
+gorilla|gorila
+parrot|loro
+peacock|pavo real
+swan|cisne
+flamingo|flamenco
+seal|foca
+walrus|morsa
+jellyfish|medusa
+starfish|estrella de mar
+seahorse|caballito de mar
+lobster|langosta
+shrimp|camarón
+scorpion|escorpión
+ladybug|mariquita
+dragonfly|libélula
+caterpillar|oruga
+hedgehog|erizo
+skunk|zorrillo
+raccoon|mapache
+beaver|castor
+otter|nutria
+moose|alce
+donkey|burro
+rooster|gallo
+goose|ganso
+pigeon|paloma
+hamster|hámster
+bull|toro
+llama|llama
+koala|koala
+peach|durazno
+plum|ciruela
+mango|mango
+kiwi|kiwi
+blueberry|arándano
+raspberry|frambuesa
+cucumber|pepino
+lettuce|lechuga
+cabbage|repollo
+peas|guisantes
+beans|frijoles
+eggplant|berenjena
+sausage|salchicha
+bacon|tocino
+steak|bistec
+fried egg|huevo frito
+hot dog|perro caliente
+french fries|papas fritas
+noodles|fideos
+spaghetti|espagueti
+cereal|cereal
+waffle|gofre
+toast|tostada
+jam|mermelada
+chocolate|chocolate
+candy|dulce
+lollipop|paleta
+cupcake|magdalena
+pie|tarta
+juice|jugo
+tea|té
+sugar|azúcar
+salt|sal
+olive|aceituna
+peanut|cacahuate
+walnut|nuez
+eat|comer
+drink|beber
+walk|caminar
+fall|caer
+kick|patear
+sit|sentarse
+open|abrir
+clap|aplaudir
+point|señalar
+carry|cargar
+dig|cavar
+fight|pelear
+surf|surfear
+ski|esquiar
+skate|patinar
+drive|manejar
+blow|soplar
+brush teeth|cepillarse los dientes
+take a photo|tomar una foto
+talk|hablar
+listen|escuchar
+think|pensar
+hide|esconderse
+shout|gritar
+tickle|hacer cosquillas
+knit|tejer
+juggle|hacer malabares
+fishing|pescar
+fan|ventilador
+remote control|control remoto
+radio|radio
+headphones|audífonos
+speaker|bocina
+wallet|billetera
+watch|reloj de pulsera
+belt|cinturón
+tie|corbata
+boots|botas
+sandals|sandalias
+scarf|bufanda
+mask|máscara
+helmet|casco
+comb|peine
+perfume|perfume
+lipstick|labial
+needle|aguja
+button|botón
+zipper|cierre
+envelope|sobre
+stamp|sello
+calendar|calendario
+ruler|regla
+eraser|goma
+notebook|cuaderno
+globe|globo terráqueo
+trophy|trofeo
+medal|medalla
+gift|regalo
+dice|dado
+playing cards|naipes
+puzzle|rompecabezas
+teddy bear|oso de peluche
+doll|muñeca
+trampoline|trampolín
+shovel|pala
+hose|manguera
+wheelbarrow|carretilla
+barrel|barril
+rope|cuerda
+chain|cadena
+padlock|candado
+hill|colina
+valley|valle
+ocean|océano
+rock|piedra
+sand|arena
+shell|concha
+iceberg|iceberg
+galaxy|galaxia
+sunrise|amanecer
+sunset|atardecer
+fog|niebla
+storm|tormenta
+wind|viento
+ice|hielo
+garden|jardín
+farm|granja
+city|ciudad
+skyscraper|rascacielos
+tower|torre
+bakery|panadería
+library|biblioteca
+museum|museo
+airport|aeropuerto
+zoo|zoológico
+circus|circo
+stadium|estadio
+playground|parque infantil
+supermarket|supermercado
+gas station|gasolinera
+fountain|fuente
+windmill|molino de viento
+baby|bebé
+boy|niño
+girl|niña
+man|hombre
+woman|mujer
+mother|madre
+father|padre
+grandmother|abuela
+wife|esposa
+twins|gemelos
+nurse|enfermera
+dentist|dentista
+judge|juez
+pilot|piloto
+singer|cantante
+painter|pintor
+scientist|científico
+mechanic|mecánico
+waiter|mesero
+baker|panadero
+soldier|soldado
+thief|ladrón
+detective|detective
+superhero|superhéroe
+angel|ángel
+fairy|hada
+vampire|vampiro
+Santa Claus|Papá Noel
+mummy|momia
+finger|dedo
+thumb|pulgar
+knee|rodilla
+elbow|codo
+shoulder|hombro
+neck|cuello
+belly|barriga
+lips|labios
+eyebrow|ceja
+cheek|mejilla
+chin|barbilla
+footprint|pisada
+shorts|pantalones cortos
+skirt|falda
+sweater|suéter
+swimsuit|traje de baño
+pajamas|pijama
+uniform|uniforme
+costume|disfraz
+cap|gorra
+happiness|felicidad
+sadness|tristeza
+anger|enojo
+fear|miedo
+surprise|sorpresa
+love|amor
+time|tiempo
+luck|suerte
+dream|sueño
+nightmare|pesadilla
+secret|secreto
+speed|velocidad
+peace|paz
+war|guerra
+danger|peligro
+magic|magia
+echo|eco
+balance|equilibrio
+traffic|tráfico
+pollution|contaminación
+recycling|reciclaje
+democracy|democracia
+energy|energía
+idea|idea
+birthday|cumpleaños
+vacation|vacaciones
+wedding|boda
+fireworks|fuegos artificiales
+parade|desfile
+picnic|picnic
+party|fiesta
+concert|concierto
+movie|película
+theater|teatro
+marathon|maratón
+race|carrera`;
 const ES = Object.fromEntries(ES_RAW.trim().split("\n").map(l => l.split("|")));
 const WORDS = RAW.trim().split("\n").map(l => {
   const p = l.split("|");
   return { en: p[0], pt: p[1], es: ES[p[0]] || p[0], ve: +p[2], vp: +p[3] };
 });
+const LIST_DEFS = [
+  { key: "general", name: "General" },
+  { key: "animals", name: "Animals", en: new Set(["dog", "cat", "fish", "cow", "pig", "duck", "frog", "horse", "bear", "bee", "lion", "snake", "zebra", "spider", "monkey", "whale", "owl", "shark", "eagle", "turtle", "crab", "penguin", "butterfly", "dolphin", "giraffe", "elephant", "octopus", "kangaroo", "dinosaur", "armadillo", "chameleon", "bird", "mouse", "rabbit", "sheep", "goat", "chicken", "snail", "ant", "worm", "bat", "wolf", "fox", "deer", "camel", "squirrel", "hippo", "rhinoceros", "crocodile", "tiger", "leopard", "cheetah", "panda", "gorilla", "parrot", "peacock", "swan", "flamingo", "seal", "walrus", "jellyfish", "starfish", "seahorse", "lobster", "shrimp", "scorpion", "ladybug", "dragonfly", "caterpillar", "hedgehog", "skunk", "raccoon", "beaver", "otter", "moose", "donkey", "rooster", "goose", "pigeon", "hamster", "bull", "llama", "koala"]) },
+  { key: "food", name: "Food and drink", en: new Set(["apple", "pizza", "bread", "cake", "milk", "pear", "rice", "soup", "orange", "banana", "cheese", "corn", "grapes", "coconut", "tomato", "hamburger", "carrot", "lemon", "cherry", "cookie", "ice cream", "strawberry", "popcorn", "mushroom", "sandwich", "donut", "watermelon", "pineapple", "avocado", "egg", "potato", "onion", "garlic", "honey", "butter", "salad", "pancake", "coffee", "broccoli", "pumpkin", "pepper", "peach", "plum", "mango", "kiwi", "blueberry", "raspberry", "cucumber", "lettuce", "cabbage", "peas", "beans", "eggplant", "sausage", "bacon", "steak", "fried egg", "hot dog", "french fries", "noodles", "spaghetti", "cereal", "waffle", "toast", "jam", "chocolate", "candy", "lollipop", "cupcake", "pie", "juice", "tea", "sugar", "salt", "olive", "peanut", "walnut"]) },
+  { key: "actions", name: "Actions", en: new Set(["read", "swim", "jump", "laugh", "kiss", "dance", "sing", "cry", "wash", "run", "hug", "cook", "sleep", "climb", "throw", "paint", "push", "whisper", "sneeze", "yawn", "wink", "snore", "eat", "drink", "walk", "fall", "kick", "sit", "open", "clap", "point", "carry", "dig", "fight", "surf", "ski", "skate", "drive", "blow", "brush teeth", "take a photo", "talk", "listen", "think", "hide", "shout", "tickle", "knit", "juggle", "fishing"]) }
+];
+const listWords = key => { const d = LIST_DEFS.find(x => x.key === key); return d && d.en ? WORDS.filter(w => d.en.has(w.en)) : WORDS; };
+let rankedKey = "general";
+
 
 // ---------- helpers ----------
 const ROUND_MS = 180000;
@@ -1158,12 +1683,16 @@ $("newWords").oninput = () => {
 function renderTiles() {
   const box = $("tiles");
   box.innerHTML = "";
-  const gen = document.createElement("button");
-  gen.className = "tile on";
-  gen.innerHTML = "General<small>ranked · on</small>";
-  gen.disabled = false;
-  gen.onclick = () => {};
-  box.append(gen);
+  LIST_DEFS.forEach(d => {
+    const g = document.createElement("button");
+    g.className = "tile" + (rankedKey === d.key ? " on" : "");
+    g.textContent = d.name;
+    const sm = document.createElement("small");
+    sm.textContent = "ranked";
+    g.append(sm);
+    g.onclick = () => { rankedKey = d.key; renderTiles(); };
+    box.append(g);
+  });
   STANDARD.forEach(s => {
     const t = document.createElement("button");
     t.className = "tile" + (picked.has(s.name) ? " on" : "");
@@ -1286,7 +1815,7 @@ async function loadBrowse() {
 function buildPool() {
   const langs = [...new Set(S.players.map(p => p.lang))];
   const seen = new Set(), out = [];
-  const sources = [WORDS, ...STANDARD.filter(s => picked.has(s.name)).map(s => s.words), ...custom.filter(c => picked.has(c.name)).map(c => c.words)];
+  const sources = [listWords(rankedKey), ...STANDARD.filter(s => picked.has(s.name)).map(s => s.words), ...custom.filter(c => picked.has(c.name)).map(c => c.words)];
   sources.forEach(list => list.forEach(e => {
     const ok = langs.every(l => !!textFor(e, l));
     const k = fold(e.en);
@@ -1533,6 +2062,7 @@ $("startBtn").onclick = () => {
   H.pool = buildPool();
   if (H.pool.length < 2) { status("Not enough words for these languages. Add words or pick different languages.", true); return; }
   S.ranked = picked.size === 0;
+  S.listKey = rankedKey;
   S.phase = "playing";
   S.score = 0; S.words = 0; S.skips = 0; S.log = []; S.scores = {};
   $("teamIn").value = "";
@@ -2034,6 +2564,7 @@ function renderLog() {
 let savedThisRound = false;
 $("saveScoreBtn").onclick = saveScore;
 $("boardMode").onchange = loadBoard;
+$("boardList2").onchange = loadBoard;
 $("lobbyTeam").onchange = () => {
   if (role !== "host" || !S) return;
   S.teamName = $("lobbyTeam").value.trim().slice(0, 30) || ("Team " + myName);
@@ -2043,7 +2574,7 @@ $("lobbyTeam").onchange = () => {
 async function loadBoard() {
   const list = $("boardList");
   try {
-    const r = await fetch("/api/scores?play=" + encodeURIComponent($("boardMode").value));
+    const r = await fetch("/api/scores?play=" + encodeURIComponent($("boardMode").value) + "&list=" + encodeURIComponent($("boardList2").value));
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
     const rowsHtml = [];
@@ -2070,7 +2601,7 @@ async function saveScore() {
     const r = await fetch("/api/scores", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ team, score: S.final.score, words: S.final.words, skips: S.final.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one" })
+      body: JSON.stringify({ team, score: S.final.score, words: S.final.words, skips: S.final.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one", list: S.listKey || "general" })
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
