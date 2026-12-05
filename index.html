@@ -194,6 +194,8 @@ body.hc .muted{color:#000}
 #frToast .t span.m{flex:1}
 #frToast .t button{padding:6px 12px;font-size:.85rem;box-shadow:none}
 /* compact home screen */
+#lobbyBox .tile{min-height:36px;padding:4px 8px}
+#lobbyBox .tiles{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 #setup .card{padding:10px 12px;margin:10px 0}
 #setup .section-title{margin:0 0 6px;font-size:1rem}
@@ -355,6 +357,9 @@ body.hc .muted{color:#000}
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
     <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div>
+    <div class="muted" style="margin-top:10px">Word lists</div>
+    <div id="lobbyTiles" class="tiles hidden"></div>
+    <p id="lobbyLists" class="muted" style="margin:2px 0 6px"></p>
     <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><p id="modeDesc" class="muted"></p></div>
     <div class="players" id="playersBox"></div>
     <div class="row" style="margin:10px 0 2px"><label style="margin:0">Team name</label></div>
@@ -1731,8 +1736,12 @@ $("newWords").oninput = () => {
     box.append(b);
   });
 };
-function renderTiles() {
-  const box = $("tiles");
+function renderTiles() { fillTiles($("tiles")); fillTiles($("lobbyTiles")); }
+function listsText() {
+  const d = LIST_DEFS.find(x => x.key === rankedKey) || LIST_DEFS[0];
+  return d.name + (picked.size ? " + " + [...picked].join(", ") + " (casual)" : " (ranked)");
+}
+function fillTiles(box) {
   box.innerHTML = "";
   LIST_DEFS.forEach(d => {
     const g = document.createElement("button");
@@ -2549,6 +2558,10 @@ function render() {
       : "";
     $("modeSel").value = S.turnMode === "rotate" ? "rotate" : "one";
     $("modeSel").disabled = !isHost;
+    if (isHost && S.listsText !== listsText()) { S.listsText = listsText(); broadcast(); }
+    $("lobbyTiles").classList.toggle("hidden", !isHost);
+    $("lobbyLists").classList.toggle("hidden", isHost);
+    $("lobbyLists").textContent = S.listsText || "";
     $("modeDesc").textContent = S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
     $("lobbyText").textContent = S.players.length < 2 ? (isHost ? "Share this code with your partner." : "Waiting for more players…")
       : !laneOk ? (S.turnMode === "rotate" ? "Put at least one player on the Draws side." : "Put exactly one player on the Draws side to start.")
@@ -3079,6 +3092,7 @@ renderTiles();
     ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza."],
     ["Start anyway", "Começar assim mesmo", "Empezar igual"],
     ["Friends", "Amigos", "Amigos"],
+    ["Word lists", "Listas de palavras", "Listas de palabras"],
     ["Invite friend", "Convidar amigo", "Invitar amigo"],
     ["Invite friends", "Convidar amigos", "Invitar amigos"],
     ["Your friend code", "Seu código de amigo", "Tu código de amigo"],
