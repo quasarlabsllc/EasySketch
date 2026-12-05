@@ -1905,7 +1905,7 @@ function makeRoom(rc) {
     }
     sending = false;
   };
-  setInterval(send, 50);
+  setInterval(send, 25);
   const poll = async () => {
     if (stopped) return;
     try {
@@ -1915,7 +1915,8 @@ function makeRoom(rc) {
       lastId = j.last;
       dispatch(j.messages || []);
     } catch (e) {}
-    setTimeout(poll, 250);
+    const live = S && (S.phase === "playing" || S.phase === "reveal" || S.phase === "free");
+    setTimeout(poll, live ? 80 : 300);
   };
   poll();
   return {
@@ -1931,7 +1932,7 @@ async function connect() {
   R.on("hello", d => { if (role === "host" && d.from !== me) onHello(d); });
   R.on("state", d => { if (role !== "host" && d.from !== me) onState(d); });
   R.on("word", d => { if (d.from !== me && d.to === me) onWord(d); });
-  R.on("stroke", d => { if (d.from !== me) drawSeg(d); });
+  R.on("stroke", d => { if (d.from !== me && S && (S.phase === "free" || d.from === S.drawerId)) drawSeg(d); });
   R.on("undo", d => { if (d.from !== me) { strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
   R.on("clear", d => { if (d.from !== me) clearCanvas(); });
   R.on("restore", d => { if (d.from !== me) { strokes = d.strokes || []; redraw(); } });
@@ -2448,6 +2449,13 @@ function render() {
   $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
   $("appbar").classList.toggle("lobbyBar", phase === "lobby");
+  {
+    const mayDraw = canDraw();
+    if (!mayDraw) { drawing = false; lineMode = null; }
+    document.querySelector(".tools").classList.toggle("hidden", !mayDraw && (phase === "playing" || phase === "reveal"));
+    cv.style.cursor = mayDraw ? (pickMode ? "copy" : "crosshair") : "default";
+    cv.style.touchAction = mayDraw ? "none" : "auto";
+  }
   $("timer").textContent = (phase === "free" || phase === "over") ? "" : ((phase === "playing" || phase === "reveal") ? $("timer").textContent : fmtClock(ROUND_MS / 1000));
   $("placePanel").classList.toggle("hidden", phase !== "ready");
   $("stage").classList.toggle("placing", phase === "ready");
