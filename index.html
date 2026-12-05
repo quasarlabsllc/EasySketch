@@ -179,6 +179,7 @@ body.hc .muted{color:#000}
 #mask .mk.sp{min-width:.7em}
 .appbar.lobbyBar .stat{display:none}
 .appbar.lobbyBar{justify-content:space-between}
+#playersBox .player{cursor:pointer;user-select:none}
 /* compact home screen */
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 #setup .card{padding:10px 12px;margin:10px 0}
@@ -337,11 +338,12 @@ body.hc .muted{color:#000}
     <input type="text" id="lobbyTeam" maxlength="30" placeholder="Team name" title="This is the name shown on the leaderboard">
     <p id="modeLine" class="muted"></p>
     <p id="lobbyText" class="muted"></p>
-    <div id="hostCtl">
+    <div id="guestCtl" class="hidden"><button class="big" id="lobbyReadyBtn">Ready</button></div>
+    <p class="muted" style="margin:6px 0">Tap a name to switch sides. Everyone presses Ready and the game starts.</p>
+    <div id="hostCtl" style="margin-top:10px">
       <button class="big" id="startBtn">Start game</button>
       <div style="margin-top:10px"><button class="alt big" id="freeBtn">Free Draw</button></div>
     </div>
-    <div id="guestCtl" class="hidden"><button class="big" id="lobbyReadyBtn">Ready</button></div>
   </div>
 
   <!-- stage: playing, reveal, free draw -->
@@ -1939,7 +1941,8 @@ async function connect() {
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
   R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
-  R.on("lobbyready", d => { if (role === "host" && S && S.phase === "lobby" && playerOf(d.from)) { S.lobbyReady = S.lobbyReady || {}; S.lobbyReady[d.from] = !!d.on; broadcast(); render(); } });
+  R.on("lobbyready", d => { if (role === "host") setLobbyReady(d.from, d.on); });
+  R.on("lobbymove", d => { if (role === "host") lobbyToggle(d.from); });
   R.on("ready", d => { if (role === "host" && playerOf(d.from)) castVote("ready", d.from); });
   R.on("skipvote", d => { if (role === "host" && playerOf(d.from)) castVote("skip", d.from); });
   R.on("move", d => { if (role === "host" && playerOf(d.from)) castMove(d.from, d.side); });
@@ -2081,8 +2084,8 @@ $("modeSel").onchange = () => {
   broadcast(); render();
 };
 
-$("startBtn").onclick = () => {
-  if (role !== "host") return;
+function startGame() {
+  if (role !== "host" || !S || S.phase !== "lobby") return;
   if (S.players.length < 2) { status("Your partner needs to join before you start.", true); return; }
   H.pool = buildPool();
   if (H.pool.length < 2) { status("Not enough words for these languages. Add words or pick different languages.", true); return; }
@@ -2100,7 +2103,38 @@ $("startBtn").onclick = () => {
   S.reveal = null; S.ready = {}; S.lobbyReady = {}; S.skipVotes = {};
   myWordInfo = null;
   beginGame();
-};
+}
+$("startBtn").onclick = startGame;
+function lobbyLanesOk() {
+  const d = S.drawers || [];
+  const l = S.players.filter(p => d.includes(p.id)).length;
+  const r = S.players.length - l;
+  return S.players.length >= 2 && r >= 1 && (S.turnMode === "rotate" ? l >= 1 : l === 1);
+}
+function maybeAutoStart() {
+  if (role === "host" && S && S.phase === "lobby" && lobbyLanesOk() && S.players.every(p => S.lobbyReady && S.lobbyReady[p.id])) { startGame(); return true; }
+  return false;
+}
+function setLobbyReady(id, on) {
+  if (!S || S.phase !== "lobby" || !playerOf(id)) return;
+  S.lobbyReady = S.lobbyReady || {};
+  S.lobbyReady[id] = !!on;
+  if (maybeAutoStart()) return;
+  broadcast(); render();
+}
+function lobbyToggle(id) {
+  if (role !== "host" || !S || S.phase !== "lobby" || !playerOf(id)) return;
+  const cur = S.drawers || [];
+  if (cur.includes(id)) {
+    if (S.turnMode !== "rotate" || cur.length === 1) return; // one drawer: tap another player to swap
+    S.drawers = cur.filter(x => x !== id);
+  } else {
+    S.drawers = S.turnMode === "rotate" ? cur.concat([id]) : [id];
+  }
+  if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
+  if (maybeAutoStart()) return;
+  broadcast(); render();
+}
 $("freeBtn").onclick = () => {
   if (role !== "host") return;
   S.mode = "free";
@@ -2477,47 +2511,32 @@ function render() {
     const left = S.players.filter(p => drawers.includes(p.id));
     const right = S.players.filter(p => !drawers.includes(p.id));
     const lr = S.lobbyReady || {};
-    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + (p.id !== S.hostId && lr[p.id] ? " ✓" : "") + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : (lr[p.id] ? " · ready" : "")) + "</span></div>";
+    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + (lr[p.id] ? " ✓" : "") + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : "") + (lr[p.id] ? " · ready" : "") + "</span></div>";
     const none = "<div class=\"player empty\"><b>Nobody yet</b></div>";
     $("playersBox").className = "lanes";
-    $("playersBox").innerHTML =
+    const boxHtml =
       "<div class=\"lane\"><h4>Draws</h4>" + (left.map(card).join("") || none) + "</div>" +
       "<div class=\"lane\"><h4>Guessers</h4>" + (right.map(card).join("") || none) + "</div>";
-    $("playersBox").querySelectorAll("[data-id]").forEach(el => {
-      el.onclick = () => {
-        if (role !== "host") return;
-        const id = el.dataset.id;
-        const cur = S.drawers || [];
-        if (cur.includes(id)) {
-          if (S.turnMode !== "rotate" || cur.length === 1) return; // one drawer: tap another player to swap
-          S.drawers = cur.filter(x => x !== id);
-        } else {
-          S.drawers = S.turnMode === "rotate" ? cur.concat([id]) : [id];
-        }
-        if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
-        broadcast(); render();
-      };
-    });
+    if ($("playersBox").dataset.h !== boxHtml) { $("playersBox").dataset.h = boxHtml; $("playersBox").innerHTML = boxHtml; }
     const laneOk = S.players.length >= 2 && right.length >= 1 && (S.turnMode === "rotate" ? left.length >= 1 : left.length === 1);
-    const waiting = S.players.filter(p => p.id !== S.hostId && !lr[p.id]);
-    const canStart = laneOk && !waiting.length;
+    const waiting = S.players.filter(p => !lr[p.id]);
     $("modeLine").textContent = S.players.length > 1
       ? S.players.length + " players · " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
       : "";
     $("modeSel").value = S.turnMode === "rotate" ? "rotate" : "one";
     $("modeSel").disabled = !isHost;
     $("modeDesc").textContent = S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
-    $("lobbyText").textContent = isHost
-      ? (S.players.length < 2 ? "Share this code with your partner."
-        : !laneOk ? (S.turnMode === "rotate" ? "Put at least one player on the Draws side." : "Put exactly one player on the Draws side to start.")
-        : waiting.length ? "Waiting for " + waiting.map(p => p.name).join(", ") + " to press Ready."
-        : "Everyone is ready. Start when you like.")
-      : (lr[me] ? "You're ready. Waiting for the host to start…" : "Press Ready when you're set.");
-    $("guestCtl").classList.toggle("hidden", isHost);
+    $("lobbyText").textContent = S.players.length < 2 ? (isHost ? "Share this code with your partner." : "Waiting for more players…")
+      : !laneOk ? (S.turnMode === "rotate" ? "Put at least one player on the Draws side." : "Put exactly one player on the Draws side to start.")
+      : lr[me] ? (waiting.length ? "Waiting for " + waiting.map(p => p.name).join(", ") + " to press Ready." : "Starting…")
+      : "Press Ready when you're set.";
+    $("guestCtl").classList.remove("hidden");
     $("lobbyReadyBtn").textContent = lr[me] ? "Ready ✓ (tap to undo)" : "Ready";
     $("lobbyReadyBtn").classList.toggle("alt", !!lr[me]);
     $("hostCtl").classList.toggle("hidden", !isHost);
-    $("startBtn").disabled = !canStart;
+    $("startBtn").disabled = !laneOk;
+    $("startBtn").textContent = "Start anyway";
+    $("startBtn").classList.add("alt");
     $("lobbyTeam").disabled = !isHost;
     if (document.activeElement !== $("lobbyTeam")) $("lobbyTeam").value = S.teamName || "";
     return;
@@ -2851,9 +2870,17 @@ function sendGuess() {
   if (role === "host") doGuess(me, t); else R.emit("guess", { from: me, text: t });
 }
 $("lobbyReadyBtn").onclick = () => {
-  if (role === "host" || !S || S.phase !== "lobby") return;
-  R.emit("lobbyready", { from: me, on: !(S.lobbyReady && S.lobbyReady[me]) });
+  if (!S || S.phase !== "lobby") return;
+  const on = !(S.lobbyReady && S.lobbyReady[me]);
+  if (role === "host") setLobbyReady(me, on); else R.emit("lobbyready", { from: me, on });
 };
+$("playersBox").addEventListener("pointerdown", e => {
+  const el = e.target.closest("[data-id]");
+  if (!el || !S || S.phase !== "lobby") return;
+  const id = el.dataset.id;
+  if (role === "host") lobbyToggle(id);
+  else if (id === me) R.emit("lobbymove", { from: me });
+});
 $("readyBtn").onclick = () => {
   if (role === "host") castVote("ready", me); else R.emit("ready", { from: me });
 };
@@ -3025,6 +3052,13 @@ renderTiles();
     ["One person draws for the whole round.", "Uma pessoa desenha a rodada inteira.", "Una persona dibuja toda la ronda."],
     ["Share this code with your partner.", "Compartilhe este código com seu parceiro.", "Comparte este código con tu pareja."],
     ["Ready when you are.", "Pronto quando você estiver.", "Listo cuando quieras."],
+    ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza."],
+    ["Start anyway", "Começar assim mesmo", "Empezar igual"],
+    ["Press Ready when you're set.", "Aperte Pronto quando estiver preparado.", "Pulsa Listo cuando estés listo."],
+    ["Waiting for {x} to press Ready.", "Aguardando {x} apertar Pronto.", "Esperando a que {x} pulse Listo."],
+    ["Waiting for more players…", "Aguardando mais jogadores…", "Esperando a más jugadores…"],
+    ["Starting…", "Começando…", "Empezando…"],
+    ["Ready ✓ (tap to undo)", "Pronto ✓ (toque para desfazer)", "Listo ✓ (toca para deshacer)"],
     ["Put at least one player on the Draws side.", "Coloque pelo menos um jogador do lado de quem desenha.", "Pon al menos un jugador del lado de quien dibuja."],
     ["Put exactly one player on the Draws side to start.", "Coloque exatamente um jogador do lado de quem desenha para começar.", "Pon exactamente un jugador del lado de quien dibuja para empezar."],
     ["Waiting for the host to start…", "Esperando o anfitrião começar…", "Esperando a que el anfitrión empiece…"],
