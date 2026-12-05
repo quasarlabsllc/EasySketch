@@ -2384,6 +2384,7 @@ function roundLeftNow() {
   if (role === "host") return Math.max(0, (H.roundEnd - Date.now()) / 1000);
   return Math.max(0, S.roundLeft - (Date.now() - recvAt) / 1000);
 }
+function fmtClock(l) { return Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0"); }
 function updateClocks() {
   if (!S) return;
   if (S.phase === "playing" || S.phase === "reveal") {
@@ -2392,7 +2393,7 @@ function updateClocks() {
     if (S.drawerId !== me && S.phase === "playing" && S.wordVals && S.wordVals[myLang] !== undefined)
       $("worth").textContent = pts(S.wordVals[myLang], ageNow());
   } else {
-    $("timer").textContent = "";
+    $("timer").textContent = (S.phase === "free" || S.phase === "over") ? "" : fmtClock(ROUND_MS / 1000);
   }
 }
 
@@ -2423,7 +2424,7 @@ function render() {
   $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
   $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
-  if (phase === "lobby" || phase === "free" || phase === "over") $("timer").textContent = "";
+  $("timer").textContent = (phase === "free" || phase === "over") ? "" : ((phase === "playing" || phase === "reveal") ? $("timer").textContent : fmtClock(ROUND_MS / 1000));
   $("placePanel").classList.toggle("hidden", phase !== "ready");
   $("stage").classList.toggle("placing", phase === "ready");
   if (phase === "ready") {
