@@ -208,9 +208,10 @@ body.rm #bellBtn.ring svg{animation:none}
 .badge{padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:900;background:var(--ink);color:#fff}
 .badge.wr{background:#c98a00}.badge.pr{background:#2fb36b}.badge.first{background:#5c5f7a}
 /* compact home screen */
-#lobbyBox .tile{min-height:36px;padding:4px 8px;width:100%}
-.vtile{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
-.votes{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:24px;padding-bottom:3px}
+#lobbyBox .tile{min-height:60px;padding:6px 8px;width:100%;flex:1}
+#lobbyBox .tiles{align-items:stretch}
+.vtile{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;height:100%}
+.votes{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:30px;padding-bottom:8px;align-items:flex-end}
 .vdot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:900;color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--line);margin:0 2px}
 #lobbyBox .tiles{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
@@ -378,7 +379,7 @@ body.rm #bellBtn.ring svg{animation:none}
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
     <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div>
-    <div class="muted" style="margin-top:10px">Word lists</div>
+    <div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><div class="muted">Word lists</div><button class="alt fit" id="hostLockBtn" type="button" style="padding:4px 12px;font-size:.8rem">Host decides</button></div>
     <div id="lobbyTiles" class="tiles"></div>
     <p id="lobbyLists" class="muted" style="margin:2px 0 6px"></p>
     <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><p id="modeDesc" class="muted"></p></div>
@@ -2337,6 +2338,7 @@ function voteColor(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.
 function voteWinner() {
   if (!S) return null;
   const v = S.listVotes || {};
+  if (S.hostLock && v[S.hostId]) return v[S.hostId];
   const ids = Object.keys(v).filter(id => S.players.some(p => p.id === id));
   if (!ids.length) return null;
   const cnt = {};
@@ -2349,6 +2351,13 @@ function setListVote(id, key) {
   if (role !== "host" || !S || S.phase !== "lobby" || !S.players.some(p => p.id === id) || !LIST_DEFS.some(d => d.key === key)) return;
   S.listVotes = S.listVotes || {};
   if (S.listVotes[id] === key) delete S.listVotes[id]; else S.listVotes[id] = key;
+  const w = voteWinner(); if (w) rankedKey = w;
+  S.voteWinner = rankedKey; S.listsText = listsText();
+  renderTiles(); broadcast(); render();
+}
+function toggleHostLock() {
+  if (role !== "host" || !S || S.phase !== "lobby") return;
+  S.hostLock = !S.hostLock;
   const w = voteWinner(); if (w) rankedKey = w;
   S.voteWinner = rankedKey; S.listsText = listsText();
   renderTiles(); broadcast(); render();
@@ -3222,6 +3231,10 @@ function render() {
       if (S.voteWinner !== rankedKey || S.listsText !== listsText()) { S.voteWinner = rankedKey; S.listsText = listsText(); broadcast(); }
     }
     fillLobbyTiles();
+    $("hostLockBtn").classList.toggle("alt", !S.hostLock);
+    $("hostLockBtn").textContent = S.hostLock ? "Host decides ✓" : "Host decides";
+    $("hostLockBtn").disabled = !isHost;
+    $("hostLockBtn").classList.toggle("hidden", !isHost && !S.hostLock);
     $("lobbyLists").textContent = S.listsText || "";
     $("modeDesc").textContent = S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
     $("lobbyText").textContent = S.players.length < 2 ? (isHost ? "Share this code with your partner." : "Waiting for more players…")
@@ -3634,6 +3647,7 @@ $("lobbyReadyBtn").onclick = () => {
   const on = !(S.lobbyReady && S.lobbyReady[me]);
   if (role === "host") setLobbyReady(me, on); else R.emit("lobbyready", { from: me, on });
 };
+$("hostLockBtn").onclick = toggleHostLock;
 $("lobbyTiles").addEventListener("pointerdown", e => {
   const b = e.target.closest("button");
   if (!b || !S || S.phase !== "lobby") return;
@@ -3722,6 +3736,8 @@ renderTiles();
     ["Free Draw (solo)", "Desenho livre (solo)", "Dibujo libre (solo)", "Dessin libre (solo)"],
     ["Up to 24 players. If you use different languages, the game switches to Mixed Language automatically.", "Até 24 jogadores. Se vocês usarem idiomas diferentes, o jogo muda para Idiomas Mistos automaticamente.", "Hasta 24 jugadores. Si usan idiomas diferentes, el juego cambia a Idiomas Mixtos automáticamente.", "Jusqu'à 24 joueurs. Si vous utilisez des langues différentes, le jeu passe automatiquement en langues mixtes."],
     ["Word lists", "Listas de palavras", "Listas de palabras", "Listes de mots"],
+    ["Host decides", "O anfitrião decide", "El anfitrión decide", "L'hôte décide"],
+    ["Host decides ✓", "O anfitrião decide ✓", "El anfitrión decide ✓", "L'hôte décide ✓"],
     ["+ Create a new word list", "+ Criar uma nova lista de palavras", "+ Crear una nueva lista de palabras", "+ Créer une nouvelle liste de mots"],
     ["Find lists from others", "Encontrar listas de outros", "Buscar listas de otros", "Trouver des listes d'autres joueurs"],
     ["Pick one ranked list. Custom lists are casual and don't count for the leaderboard.", "Escolha uma lista ranqueada. Listas personalizadas são casuais e não contam para o ranking.", "Elige una lista clasificatoria. Las listas personalizadas son casuales y no cuentan para la clasificación.", "Choisissez une liste classée. Les listes personnalisées sont décontractées et ne comptent pas pour le classement."],
