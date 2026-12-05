@@ -223,82 +223,81 @@ body.rm #bellBtn.ring svg{animation:none}
 <div id="status" class="status hidden"></div>
 
 <!-- HOME -->
-<div id="setup">
   <div id="modal" class="modal hidden">
-    <div class="modal-card">
-      <div id="welcomePanel" class="hidden">
-        <div class="section-title">Welcome to Easy Sketch</div>
-        <p class="muted">Draw and guess words with a partner. Create an account to keep your name, avatar and settings, or jump in as a guest.</p>
-        <div class="stack"><button id="wCreate" class="big">Create account</button><button id="wSignin" class="alt big">Sign in</button><button id="wGuest" class="alt big">Play as guest</button></div>
-      </div>
-      <div id="registerPanel" class="hidden">
-        <div class="section-title">Create account</div>
-        <div class="stack"><input type="text" id="regName" placeholder="Display name (up to 20)" maxlength="20"><input type="email" id="regEmail" placeholder="Email" autocomplete="email"><input type="password" id="regPw" placeholder="Password (8+ characters)" autocomplete="new-password"><button id="regGo" class="big">Create account</button></div>
-        <p id="regMsg" class="muted acct-msg"></p>
-        <button class="alt fit mClose">Back</button>
-      </div>
-      <div id="loginPanel" class="hidden">
-        <div class="section-title">Sign in</div>
-        <div class="stack"><input type="email" id="logEmail" placeholder="Email" autocomplete="email"><input type="password" id="logPw" placeholder="Password" autocomplete="current-password"><button id="logGo" class="big">Sign in</button></div>
-        <p id="logMsg" class="muted acct-msg"></p>
-        <div class="row"><button id="forgotOpenBtn" class="alt fit">Forgot password?</button><button class="alt fit mClose">Back</button></div>
-      </div>
-      <div id="forgotPanel" class="hidden">
-        <div class="section-title">Reset password</div>
-        <p class="muted">Enter your email and we'll send a link to choose a new password.</p>
-        <div class="stack"><input type="email" id="forgotEmail" placeholder="Email" autocomplete="email"><button id="forgotGo" class="big">Send reset link</button></div>
-        <p id="forgotMsg" class="muted acct-msg"></p>
-        <button id="forgotBackBtn" class="alt fit">Back to sign in</button>
-      </div>
-      <div id="resetPanel" class="hidden">
-        <div class="section-title">New password</div>
-        <div class="stack"><input type="password" id="resetPw" placeholder="New password (8+ characters)" autocomplete="new-password"><button id="resetGo" class="big">Set new password</button></div>
-        <p id="resetMsg" class="muted acct-msg"></p>
-      </div>
-      <div id="profilePanel" class="hidden">
-        <div class="section-title">Your profile</div>
-        <p id="acctLine" class="muted"></p>
-        <label>Avatar</label>
-        <div id="avatarRow" class="row"></div>
-        <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
-        <p id="profMsg" class="muted acct-msg"></p>
-        <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
-      </div>
-      <div id="notifPanel" class="hidden">
-        <div class="section-title">Notifications</div>
-        <div id="ntList"></div>
-        <button class="alt fit mClose" style="margin-top:12px">Close</button>
-      </div>
-      <div id="friendsPanel" class="hidden">
-        <div class="section-title" id="frTitle">Friends</div>
-        <div class="fr-code"><span class="muted">Your friend code</span><b id="frCode">······</b><button class="alt fit" id="frCopy" type="button">Copy</button></div>
-        <label>Add a friend</label>
-        <div class="row"><input type="text" id="frAddIn" placeholder="Friend's code" maxlength="8" style="text-transform:uppercase" autocomplete="off"><button class="fit" id="frAddBtn" type="button">Add</button></div>
-        <p id="frMsg" class="muted acct-msg"></p>
-        <div id="frReq"></div>
-        <div id="frList"></div>
-        <div class="row" style="margin-top:12px"><button class="alt fit" id="frAlerts" type="button">Turn on alerts</button><button class="alt fit mClose">Close</button></div>
-      </div>
-      <div id="howPanel" class="hidden">
-        <div class="section-title">How to play</div>
-        <div id="howBody" class="howto" data-noi18n></div>
-        <button class="alt fit mClose">Close</button>
-      </div>
-      <div id="settingsPanel" class="hidden">
-        <div class="section-title">Settings</div>
-        <label>Language</label>
-        <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select>
-        <div style="height:10px"></div>
-        <label>Display</label>
-        <div class="setrow"><input type="checkbox" id="setHC"> High contrast (stronger borders and text)</div>
-        <div class="setrow"><input type="checkbox" id="setRM"> Reduce motion (no animations)</div>
-        <div class="setrow"><input type="checkbox" id="setLG"> Larger text</div>
-        <p id="setMsg" class="muted acct-msg">Saved on this device.</p>
-        <button class="alt fit mClose">Close</button>
-      </div>
+  <div class="modal-card">
+    <div id="welcomePanel" class="hidden">
+      <div class="section-title">Welcome to Easy Sketch</div>
+      <p class="muted">Draw and guess words with a partner. Create an account to keep your name, avatar and settings, or jump in as a guest.</p>
+      <div class="stack"><button id="wCreate" class="big">Create account</button><button id="wSignin" class="alt big">Sign in</button><button id="wGuest" class="alt big">Play as guest</button></div>
+    </div>
+    <div id="registerPanel" class="hidden">
+      <div class="section-title">Create account</div>
+      <div class="stack"><input type="text" id="regName" placeholder="Display name (up to 20)" maxlength="20"><input type="email" id="regEmail" placeholder="Email" autocomplete="email"><input type="password" id="regPw" placeholder="Password (8+ characters)" autocomplete="new-password"><button id="regGo" class="big">Create account</button></div>
+      <p id="regMsg" class="muted acct-msg"></p>
+      <button class="alt fit mClose">Back</button>
+    </div>
+    <div id="loginPanel" class="hidden">
+      <div class="section-title">Sign in</div>
+      <div class="stack"><input type="email" id="logEmail" placeholder="Email" autocomplete="email"><input type="password" id="logPw" placeholder="Password" autocomplete="current-password"><button id="logGo" class="big">Sign in</button></div>
+      <p id="logMsg" class="muted acct-msg"></p>
+      <div class="row"><button id="forgotOpenBtn" class="alt fit">Forgot password?</button><button class="alt fit mClose">Back</button></div>
+    </div>
+    <div id="forgotPanel" class="hidden">
+      <div class="section-title">Reset password</div>
+      <p class="muted">Enter your email and we'll send a link to choose a new password.</p>
+      <div class="stack"><input type="email" id="forgotEmail" placeholder="Email" autocomplete="email"><button id="forgotGo" class="big">Send reset link</button></div>
+      <p id="forgotMsg" class="muted acct-msg"></p>
+      <button id="forgotBackBtn" class="alt fit">Back to sign in</button>
+    </div>
+    <div id="resetPanel" class="hidden">
+      <div class="section-title">New password</div>
+      <div class="stack"><input type="password" id="resetPw" placeholder="New password (8+ characters)" autocomplete="new-password"><button id="resetGo" class="big">Set new password</button></div>
+      <p id="resetMsg" class="muted acct-msg"></p>
+    </div>
+    <div id="profilePanel" class="hidden">
+      <div class="section-title">Your profile</div>
+      <p id="acctLine" class="muted"></p>
+      <label>Avatar</label>
+      <div id="avatarRow" class="row"></div>
+      <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
+      <p id="profMsg" class="muted acct-msg"></p>
+      <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
+    </div>
+    <div id="notifPanel" class="hidden">
+      <div class="section-title">Notifications</div>
+      <div id="ntList"></div>
+      <button class="alt fit mClose" style="margin-top:12px">Close</button>
+    </div>
+    <div id="friendsPanel" class="hidden">
+      <div class="section-title" id="frTitle">Friends</div>
+      <div class="fr-code"><span class="muted">Your friend code</span><b id="frCode">······</b><button class="alt fit" id="frCopy" type="button">Copy</button></div>
+      <label>Add a friend</label>
+      <div class="row"><input type="text" id="frAddIn" placeholder="Friend's code" maxlength="8" style="text-transform:uppercase" autocomplete="off"><button class="fit" id="frAddBtn" type="button">Add</button></div>
+      <p id="frMsg" class="muted acct-msg"></p>
+      <div id="frReq"></div>
+      <div id="frList"></div>
+      <div class="row" style="margin-top:12px"><button class="alt fit" id="frAlerts" type="button">Turn on alerts</button><button class="alt fit mClose">Close</button></div>
+    </div>
+    <div id="howPanel" class="hidden">
+      <div class="section-title">How to play</div>
+      <div id="howBody" class="howto" data-noi18n></div>
+      <button class="alt fit mClose">Close</button>
+    </div>
+    <div id="settingsPanel" class="hidden">
+      <div class="section-title">Settings</div>
+      <label>Language</label>
+      <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select>
+      <div style="height:10px"></div>
+      <label>Display</label>
+      <div class="setrow"><input type="checkbox" id="setHC"> High contrast (stronger borders and text)</div>
+      <div class="setrow"><input type="checkbox" id="setRM"> Reduce motion (no animations)</div>
+      <div class="setrow"><input type="checkbox" id="setLG"> Larger text</div>
+      <p id="setMsg" class="muted acct-msg">Saved on this device.</p>
+      <button class="alt fit mClose">Close</button>
     </div>
   </div>
-
+</div>
+<div id="setup">
   <div class="card topbar">
     <div class="row">
       <div><label>Your name</label><input type="text" id="myName" value="Me"></div>
