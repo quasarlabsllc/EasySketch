@@ -1892,7 +1892,7 @@ function render() {
     $("playersBox").className = "lanes";
     $("playersBox").innerHTML =
       "<div class=\"lane\"><h4>Draws</h4>" + (left.map(card).join("") || none) + "</div>" +
-      "<div class=\"lane\"><h4>Guesses</h4>" + (right.map(card).join("") || none) + "</div>";
+      "<div class=\"lane\"><h4>Guessers</h4>" + (right.map(card).join("") || none) + "</div>";
     $("playersBox").querySelectorAll("[data-id]").forEach(el => {
       el.onclick = () => {
         if (role !== "host") return;
