@@ -3235,6 +3235,14 @@ function render() {
     $("guessIn").disabled = !playing;
     $("guessBtn").disabled = !playing;
     if (!playing) $("guessMsg").textContent = "";
+    // ready to type as soon as a new word starts (unless you're typing somewhere else or a popup is open)
+    const fk = playing ? String(S.wordNo) + ":" + (S.drawerId || "") : "";
+    if (fk && fk !== focusKey) {
+      focusKey = fk;
+      const a = document.activeElement;
+      const typing = a && a !== $("guessIn") && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+      if (!typing && $("modal").classList.contains("hidden")) $("guessIn").focus({ preventScroll: true });
+    } else if (!fk) focusKey = "";
   }
   renderLog();
   updateClocks();
@@ -3537,10 +3545,12 @@ $("pickBtn").onclick = () => {
 // ---------- player actions ----------
 $("guessBtn").onclick = sendGuess;
 $("guessIn").onkeydown = e => { if (e.key === "Enter") sendGuess(); };
+let focusKey = "";
 function sendGuess() {
   const t = $("guessIn").value;
   if (!fold(t)) return;
   $("guessIn").value = "";
+  $("guessIn").focus({ preventScroll: true });
   if (role === "host") doGuess(me, t); else R.emit("guess", { from: me, text: t });
 }
 $("lobbyReadyBtn").onclick = () => {
