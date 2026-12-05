@@ -174,6 +174,11 @@ h1{box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line)}
 body.hc .card,body.hc .appbar,body.hc .modal-card{box-shadow:0 0 0 4px #000,0 4px 0 4px #000}
 body.hc button,body.hc input,body.hc select,body.hc textarea,body.hc .tile{box-shadow:0 0 0 3px #000}
 body.hc .muted{color:#000}
+#mask{display:flex;flex-wrap:nowrap;gap:.14em;letter-spacing:0;white-space:nowrap}
+#mask .mk{display:inline-block;min-width:.62em;text-align:center}
+#mask .mk.sp{min-width:.7em}
+.appbar.lobbyBar .stat{display:none}
+.appbar.lobbyBar{justify-content:space-between}
 /* compact home screen */
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 #setup .card{padding:10px 12px;margin:10px 0}
@@ -370,7 +375,7 @@ body.hc .muted{color:#000}
 
     <div class="card hidden" id="guessPanel">
       <div class="row" style="align-items:flex-start">
-        <div>
+        <div style="flex:1;min-width:0">
           <div class="muted">Guess in <span id="gLangName"></span></div>
           <div class="big-word" id="mask" data-noi18n></div>
           <div class="muted" id="letterCount"></div>
@@ -1960,7 +1965,6 @@ $("createBtn").onclick = async () => {
     hostLoop = setInterval(hostTick, 1000);
     tickLoop = setInterval(tick, 250);
     enterRoom();
-    status("Room " + code + " is open. Share the code with your partner.");
   } catch (e) {
     status("Couldn't create the room: " + e.message, true);
   }
@@ -2236,6 +2240,22 @@ function beginWord() {
   broadcast();
   render();
 }
+function drawMask(m) {
+  const el = $("mask");
+  if (el.dataset.m === m) return;
+  el.dataset.m = m;
+  el.textContent = "";
+  for (const part of m.split(" ")) {
+    const c = document.createElement("span");
+    c.className = part ? "mk" : "mk sp";
+    c.textContent = part;
+    el.appendChild(c);
+  }
+  el.style.fontSize = "";
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  const box = el.parentElement;
+  while (el.scrollWidth > box.clientWidth && fs > 12) { fs -= 1; el.style.fontSize = fs + "px"; }
+}
 function makeMask(l) {
   return Array.from(H.answers[l], (c, i) => c === " " ? "" : (H.revealed[l].has(i) ? c : "_")).join(" ");
 }
@@ -2424,6 +2444,7 @@ function render() {
   $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
   $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
+  $("appbar").classList.toggle("lobbyBar", phase === "lobby");
   $("timer").textContent = (phase === "free" || phase === "over") ? "" : ((phase === "playing" || phase === "reveal") ? $("timer").textContent : fmtClock(ROUND_MS / 1000));
   $("placePanel").classList.toggle("hidden", phase !== "ready");
   $("stage").classList.toggle("placing", phase === "ready");
@@ -2526,7 +2547,7 @@ function render() {
     $("skipBtn").disabled = phase !== "playing";
   } else {
     $("gLangName").textContent = LANG_NAME[myLang];
-    $("mask").textContent = (S.masks && S.masks[myLang]) || "";
+    drawMask((S.masks && S.masks[myLang]) || "");
     $("letterCount").textContent = ((S.letters && S.letters[myLang]) || 0) + " letters";
     const playing = phase === "playing";
     $("guessIn").disabled = !playing;
