@@ -1528,7 +1528,7 @@ function render() {
       : "Casual game (custom lists used): not on the leaderboard.";
     $("saveRow").classList.toggle("hidden", !isHost);
     $("saveScoreBtn").disabled = !S.ranked || savedThisRound;
-    if (isHost && !$("teamIn").value) $("teamIn").value = S.players.map(p => p.name).join(" + ").slice(0, 30);
+    if (isHost && !$("teamIn").value) $("teamIn").value = ("Team " + (S.players[0] ? S.players[0].name : "")).slice(0, 30);
     $("againBtn").classList.toggle("hidden", !isHost);
     renderLog();
     return;
@@ -1620,7 +1620,7 @@ async function loadBoard() {
     const rows = j.rows.map((x, k) => {
       const rk = ord[k] || (k + 1) + "TH";
       const cls = k < 3 ? " r" + (k + 1) : "";
-      return "<div class=\"arcade-row" + cls + "\"><span class=\"rk\">" + rk + "</span><span class=\"nm\">" + esc(x.team) + "<small>" + esc(x.players || "") + "</small></span><span class=\"num\">" + x.score + "</span><span class=\"num\">" + x.words + "</span><span class=\"num\">" + x.skips + "</span></div>";
+      return "<div class=\"arcade-row" + cls + "\"><span class=\"rk\">" + rk + "</span><span class=\"nm\">" + esc(x.team) + "</span><span class=\"num\">" + x.score + "</span><span class=\"num\">" + x.words + "</span><span class=\"num\">" + x.skips + "</span></div>";
     }).join("");
     list.innerHTML = j.rows.length
       ? "<div class=\"arcade\"><div class=\"arcade-title\">HIGH SCORES</div><div class=\"arcade-row arcade-head\"><span>RANK</span><span>TEAM</span><span class=\"num\">PTS</span><span class=\"num\">WDS</span><span class=\"num\">SKP</span></div>" + rows + "</div>"
