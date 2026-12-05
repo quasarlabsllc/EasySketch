@@ -2413,6 +2413,7 @@ function broadcast() {
   if (role !== "host" || !R || !S) return;
   S.seq = ++seq;
   R.emit("state", { from: me, seq: S.seq, S });
+  if (S.fx && S.fx.id !== lastFxId) { lastFxId = S.fx.id; playFx(S.fx); }
   if (S.drawerId !== me && H.drawerMsg && S.phase === "playing") {
     R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg));
   }
