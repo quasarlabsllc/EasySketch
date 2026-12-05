@@ -456,13 +456,6 @@ body.hc .muted{color:#000}
     <div class="section-title" id="overTitle"></div>
     <div id="overText" class="mid"></div>
     <p class="muted" id="overRanked"></p>
-    <div id="saveRow">
-      <div class="row">
-        <input type="text" id="teamIn" placeholder="Team name" maxlength="30">
-        <button id="saveScoreBtn" class="fit">Save</button>
-      </div>
-      <p class="muted" id="saveMsg"></p>
-    </div>
     <div class="row"><button id="againBtn">Lobby</button></div>
   </div>
 </div>
@@ -1967,10 +1960,10 @@ async function connect() {
   R.on("hello", d => { if (role === "host" && d.from !== me) onHello(d); });
   R.on("state", d => { if (role !== "host" && d.from !== me) onState(d); });
   R.on("word", d => { if (d.from !== me && d.to === me) onWord(d); });
-  R.on("stroke", d => { if (d.from !== me && S && (S.phase === "free" || d.from === S.drawerId)) drawSeg(d); });
-  R.on("undo", d => { if (d.from !== me) { strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
+  R.on("stroke", d => { if (d.from !== me && S && (S.phase === "free" || d.from === S.drawerId)) enqueueSeg(d); });
+  R.on("undo", d => { if (d.from !== me) { flushQ(); strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
   R.on("clear", d => { if (d.from !== me) clearCanvas(); });
-  R.on("restore", d => { if (d.from !== me) { strokes = d.strokes || []; redraw(); } });
+  R.on("restore", d => { if (d.from !== me) { flushQ(); strokes = d.strokes || []; redraw(); } });
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
   R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
@@ -2126,7 +2119,6 @@ function startGame() {
   S.listKey = rankedKey;
   S.phase = "playing";
   S.score = 0; S.words = 0; S.skips = 0; S.log = []; S.scores = {};
-  $("teamIn").value = "";
   S.drawers = drawerList();
   if (!S.drawers.length) S.drawers = [S.hostId];
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
@@ -2404,7 +2396,9 @@ function endRound() {
   S.phase = "over";
   S.roundLeft = 0;
   S.final = { score: S.score, words: S.words, skips: S.skips || 0 };
+  S.saveState = S.ranked ? "saving" : "casual";
   broadcast(); render();
+  autoSave().then(() => { if (S && S.phase === "over") { broadcast(); render(); } });
 }
 function broadcast() {
   if (role !== "host" || !R || !S) return;
@@ -2484,7 +2478,7 @@ function updateClocks() {
     if (S.drawerId !== me && S.phase === "playing" && S.wordVals && S.wordVals[myLang] !== undefined)
       $("worth").textContent = pts(S.wordVals[myLang], ageNow());
   } else {
-    $("timer").textContent = (S.phase === "free" || S.phase === "over") ? "" : fmtClock(ROUND_MS / 1000);
+    $("timer").textContent = S.phase === "free" ? "" : fmtClock(ROUND_MS / 1000);
   }
 }
 
@@ -2523,7 +2517,7 @@ function render() {
     cv.style.cursor = mayDraw ? (pickMode ? "copy" : "crosshair") : "default";
     cv.style.touchAction = mayDraw ? "none" : "auto";
   }
-  $("timer").textContent = (phase === "free" || phase === "over") ? "" : ((phase === "playing" || phase === "reveal") ? $("timer").textContent : fmtClock(ROUND_MS / 1000));
+  $("timer").textContent = phase === "free" ? "" : ((phase === "playing" || phase === "reveal") ? $("timer").textContent : fmtClock(ROUND_MS / 1000));
   $("placePanel").classList.toggle("hidden", phase !== "ready");
   $("stage").classList.toggle("placing", phase === "ready");
   if (phase === "ready") {
@@ -2592,13 +2586,12 @@ function render() {
   if (phase === "over") {
     $("overTitle").textContent = "Round over!";
     $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
-    $("overRanked").textContent = S.ranked
-      ? "Ranked game. Type a team name to save it to the leaderboard."
-      : "Casual game (custom lists used): not on the leaderboard.";
-    $("saveRow").classList.toggle("hidden", !isHost);
-    $("saveScoreBtn").disabled = !S.ranked || savedThisRound;
-    if (isHost && !$("teamIn").value) $("teamIn").value = (S.teamName || "Team").slice(0, 30);
-    $("againBtn").classList.toggle("hidden", !isHost);
+    $("overRanked").textContent = !S.ranked ? "Casual game (custom lists used): not on the leaderboard."
+      : S.saveState === "saved" ? "Saved to the leaderboard as " + (S.teamName || "your team") + "."
+      : S.saveState === "empty" ? "No words guessed, so nothing was saved to the leaderboard."
+      : S.saveState === "error" ? "Couldn't reach the leaderboard to save this game."
+      : "Saving to the leaderboard…";
+      $("againBtn").classList.toggle("hidden", !isHost);
     renderLog();
     return;
   }
@@ -2676,7 +2669,6 @@ function renderLog() {
 // ---------- leaderboard ----------
 // ---------- leaderboard ----------
 let savedThisRound = false;
-$("saveScoreBtn").onclick = saveScore;
 $("boardMode").onchange = loadBoard;
 $("boardList2").onchange = loadBoard;
 $("lobbyTeam").onchange = () => {
@@ -2707,24 +2699,23 @@ async function loadBoard() {
     list.innerHTML = "<p class=\"muted\">Couldn't load the leaderboard: " + esc(e.message) + "</p>";
   }
 }
-async function saveScore() {
-  const team = $("teamIn").value.trim();
-  if (!team) { $("saveMsg").textContent = "Type a team name first."; return; }
-  $("saveMsg").textContent = "Saving…";
+async function autoSave() {
+  const f = S.final;
+  if (!S.ranked) { S.saveState = "casual"; return; }
+  if (!f || !f.words) { S.saveState = "empty"; return; }
+  S.saveState = "saving";
   try {
+    const team = (S.teamName || ("Team " + myName)).slice(0, 30);
     const r = await fetch("/api/scores", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ team, score: S.final.score, words: S.final.words, skips: S.final.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one", list: S.listKey || "general" })
+      body: JSON.stringify({ team, score: f.score, words: f.words, skips: f.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one", list: S.listKey || "general" })
     });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || "failed");
-    savedThisRound = true;
-    $("saveMsg").textContent = "Saved to the leaderboard.";
-    $("saveScoreBtn").disabled = true;
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    S.saveState = "saved";
     loadBoard();
   } catch (e) {
-    $("saveMsg").textContent = "Couldn't save: " + e.message;
+    S.saveState = "error";
   }
 }
 loadBoard();
@@ -2741,7 +2732,33 @@ function pos(e) {
   const r = cv.getBoundingClientRect();
   return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
 }
-function clearCanvas() { ctx.clearRect(0, 0, cv.width, cv.height); strokes = []; }
+function clearCanvas() { ctx.clearRect(0, 0, cv.width, cv.height); strokes = []; inQ.length = 0; }
+// Smooth playback of other people's strokes: segments arrive in bursts, so they are queued and
+// drawn at the pace they were made (a small fixed delay hides the burstiness).
+const inQ = [];
+let qBase = null, qRaf = 0;
+const Q_DELAY = 160;
+function enqueueSeg(d) {
+  if (!d.t) { drawSeg(d); return; }
+  inQ.push(d);
+  if (!qRaf) qRaf = requestAnimationFrame(pumpQ);
+}
+function pumpQ() {
+  qRaf = 0;
+  const now = Date.now();
+  while (inQ.length) {
+    const d = inQ[0];
+    if (!qBase) qBase = { sendT: d.t, local: now + Q_DELAY };
+    let due = qBase.local + (d.t - qBase.sendT);
+    if (due > now + 2000 || d.t < qBase.sendT - 2000) { qBase = { sendT: d.t, local: now + Q_DELAY }; due = qBase.local; }
+    if (due > now) break;
+    inQ.shift();
+    drawSeg(d);
+  }
+  if (inQ.length) qRaf = requestAnimationFrame(pumpQ);
+  else if (!inQ.length && qBase && now - (qBase.local + 5000) > 0) qBase = null;
+}
+function flushQ() { while (inQ.length) drawSeg(inQ.shift()); }
 function paint(d) {
   ctx.strokeStyle = d.c;
   ctx.lineWidth = d.w;
@@ -2816,7 +2833,7 @@ cv.onpointerdown = e => {
   cv.setPointerCapture(e.pointerId);
   lastPt = pos(e);
   curSid = me + "-" + rand();
-  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: lastPt.x + 0.01, y1: lastPt.y, c: color, w: size };
+  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: lastPt.x + 0.01, y1: lastPt.y, c: color, w: size, t: Date.now() };
   drawSeg(seg);
   R.emit("stroke", seg);
 };
@@ -2825,12 +2842,12 @@ cv.onpointermove = e => {
     const p = pos(e);
     lineMode.end = p;
     ctx.putImageData(lineMode.base, 0, 0);
-    paint({ x0: lineMode.start.x, y0: lineMode.start.y, x1: p.x, y1: p.y, c: color, w: size });
+    paint({ x0: lineMode.start.x, y0: lineMode.start.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now() });
     return;
   }
   if (!drawing || !canDraw()) return;
   const p = pos(e);
-  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size };
+  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now() };
   drawSeg(seg);
   R.emit("stroke", seg);
   lastPt = p;
@@ -2842,7 +2859,7 @@ cv.onpointerup = cv.onpointercancel = () => {
   lineMode = null;
   ctx.putImageData(m.base, 0, 0);
   const end = m.end || m.start;
-  const seg = { from: me, sid: m.sid, x0: m.start.x, y0: m.start.y, x1: end.x, y1: end.y, c: color, w: size };
+  const seg = { from: me, sid: m.sid, x0: m.start.x, y0: m.start.y, x1: end.x, y1: end.y, c: color, w: size, t: Date.now() };
   drawSeg(seg);
   R.emit("stroke", seg);
 };
