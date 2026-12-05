@@ -180,6 +180,12 @@ body.hc .muted{color:#000}
 .appbar.lobbyBar .stat{display:none}
 .appbar.lobbyBar{justify-content:space-between}
 #playersBox .player{cursor:pointer;user-select:none}
+.acct-pill{position:relative}
+#bellBtn{padding:8px 12px}
+#bellBtn .fr-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;font-size:.7rem}
+#bellBtn.ring svg{animation:ring 1.6s ease-in-out infinite;transform-origin:50% 0}
+body.rm #bellBtn.ring svg{animation:none}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%{transform:rotate(14deg)}20%{transform:rotate(-12deg)}30%{transform:rotate(8deg)}40%{transform:rotate(-6deg)}50%{transform:rotate(3deg)}}
 .fr-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--blue);color:#fff;font-size:.75rem}
 .fr-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .fr-code b{font-size:1.5rem;letter-spacing:.2em}
@@ -213,7 +219,7 @@ body.hc .muted{color:#000}
 </head>
 <body>
 <div class="app">
-<div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="friendsBtn" class="acct-pill hidden" type="button">Friends<span id="frBadge" class="fr-badge hidden"></span></button><button id="howBtn" class="acct-pill" type="button">How to play</button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
+<div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="bellBtn" class="acct-pill hidden" type="button" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellBadge" class="fr-badge hidden"></span></button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="friendsBtn" class="acct-pill hidden" type="button">Friends</button><button id="howBtn" class="acct-pill" type="button">How to play</button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
 <div id="status" class="status hidden"></div>
 
 <!-- HOME -->
@@ -257,6 +263,11 @@ body.hc .muted{color:#000}
         <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
         <p id="profMsg" class="muted acct-msg"></p>
         <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
+      </div>
+      <div id="notifPanel" class="hidden">
+        <div class="section-title">Notifications</div>
+        <div id="ntList"></div>
+        <button class="alt fit mClose" style="margin-top:12px">Close</button>
       </div>
       <div id="friendsPanel" class="hidden">
         <div class="section-title" id="frTitle">Friends</div>
@@ -3144,6 +3155,8 @@ renderTiles();
     ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza."],
     ["Start anyway", "Começar assim mesmo", "Empezar igual"],
     ["Friends", "Amigos", "Amigos"],
+    ["Notifications", "Notificações", "Notificaciones"],
+    ["No notifications.", "Nenhuma notificação.", "No hay notificaciones."],
     ["Team name (optional)", "Nome da equipe (opcional)", "Nombre del equipo (opcional)"],
     ["Worth now", "Vale agora", "Vale ahora"],
     
@@ -3347,7 +3360,7 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
-  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel"];
+  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
   const LOCKED = ["welcomePanel", "resetPanel"];
   let accUser = null, selAvatar = "coral", resetToken = "", current = null;
 
@@ -3559,21 +3572,38 @@ renderTiles();
     try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Easy Sketch", { body: text }); } catch (e) {}
   }
 
-  function renderToasts() {
+  const items = () => {
+    if (!st) return [];
+    const out = [];
+    st.invites.forEach(inv => out.push({ key: "i" + inv.id, who: inv.from, text: inv.from.name + " invited you to play",
+      yes: ["Join", () => joinInvite(inv)], no: ["Dismiss", async () => { try { await call("dismiss", { inviteId: inv.id }); } catch (e) {} refresh(); }] }));
+    st.incoming.forEach(r => out.push({ key: "r" + r.id, who: r, text: r.name + " wants to be your friend",
+      yes: ["Accept", async () => { try { await call("respond", { id: r.id, accept: true }); } catch (e) {} refresh(); }],
+      no: ["Decline", async () => { try { await call("respond", { id: r.id, accept: false }); } catch (e) {} refresh(); }] }));
+    return out;
+  };
+  const toasted = new Set();
+  function showToast(it) {
     const box = $f("frToast");
-    box.innerHTML = "";
-    if (!st) return;
-    st.invites.forEach(inv => {
-      const t = document.createElement("div"); t.className = "t";
-      const m = document.createElement("span"); m.className = "m"; m.textContent = inv.from.name + " invited you to play";
-      t.append(m, btn("Join", "", () => joinInvite(inv)), btn("Dismiss", "alt", async () => { try { await call("dismiss", { inviteId: inv.id }); } catch (e) {} refresh(); }));
-      box.appendChild(t);
-    });
-    st.incoming.filter(r => !hiddenReq.has(r.id)).forEach(r => {
-      const t = document.createElement("div"); t.className = "t";
-      const m = document.createElement("span"); m.className = "m"; m.textContent = r.name + " wants to be your friend";
-      t.append(m, btn("Accept", "", async () => { try { await call("respond", { id: r.id, accept: true }); } catch (e) {} refresh(); }), btn("Later", "alt", () => { hiddenReq.add(r.id); renderToasts(); }));
-      box.appendChild(t);
+    const t = document.createElement("div"); t.className = "t";
+    const m = document.createElement("span"); m.className = "m"; m.textContent = it.text;
+    const gone = () => t.remove();
+    t.append(m, btn(it.yes[0], "", () => { gone(); it.yes[1](); }), btn("Later", "alt", gone));
+    box.appendChild(t);
+    setTimeout(gone, 9000);
+  }
+  function renderToasts() {
+    items().forEach(it => { if (!toasted.has(it.key)) { toasted.add(it.key); showToast(it); } });
+  }
+  function renderNotifs() {
+    const list = $f("ntList"); list.innerHTML = "";
+    const all = items();
+    if (!all.length) { const e = document.createElement("p"); e.className = "muted"; e.textContent = "No notifications."; list.appendChild(e); return; }
+    all.forEach(it => {
+      const row = document.createElement("div"); row.className = "fr-row";
+      const nm = document.createElement("span"); nm.className = "nm"; nm.style.whiteSpace = "normal"; nm.textContent = it.text;
+      row.append(avatar(it.who), nm, btn(it.yes[0], "", it.yes[1]), btn(it.no[0], "alt", it.no[1]));
+      list.appendChild(row);
     });
   }
 
@@ -3626,9 +3656,10 @@ renderTiles();
   }
 
   function renderBadge() {
-    const n = st ? st.invites.length + st.incoming.length : 0;
-    $f("frBadge").textContent = n;
-    $f("frBadge").classList.toggle("hidden", !n);
+    const n = items().length;
+    $f("bellBadge").textContent = n;
+    $f("bellBadge").classList.toggle("hidden", !n);
+    $f("bellBtn").classList.toggle("ring", n > 0);
   }
 
   async function refresh() {
@@ -3641,6 +3672,7 @@ renderTiles();
       j.incoming.forEach(r => { if (!notified.has("r" + r.id)) { notified.add("r" + r.id); sysNotify(r.name + " wants to be your friend"); } });
       renderToasts(); renderBadge();
       if (!$f("friendsPanel").classList.contains("hidden")) renderPanel();
+      if (!$f("notifPanel").classList.contains("hidden")) renderNotifs();
     } catch (e) { /* offline or signed out: try again next tick */ }
     busy = false;
   }
@@ -3661,6 +3693,7 @@ renderTiles();
 
   function start() {
     $f("friendsBtn").classList.remove("hidden");
+    $f("bellBtn").classList.remove("hidden");
     refresh();
     if (!timer) timer = setInterval(() => { if (!document.hidden || Math.random() < 0.3) refresh(); }, 5000);
     let pending = null;
@@ -3669,6 +3702,7 @@ renderTiles();
   }
   function stop() {
     $f("friendsBtn").classList.add("hidden");
+    $f("bellBtn").classList.add("hidden");
     clearInterval(timer); timer = null; st = null;
     $f("frToast").innerHTML = ""; renderBadge();
   }
@@ -3688,6 +3722,7 @@ renderTiles();
     refresh();
   }
   $f("friendsBtn").onclick = openFriends;
+  $f("bellBtn").onclick = () => { window.esOpenMenu("notifPanel"); renderNotifs(); refresh(); };
   $f("inviteBtn").onclick = () => {
     if (!window.esUser) { window.esOpenMenu("loginPanel"); return; }
     openFriends();
