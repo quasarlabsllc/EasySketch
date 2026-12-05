@@ -55,15 +55,15 @@ label{display:block;font-size:.9rem;font-weight:800;color:var(--ink);margin-bott
 .player.empty{background:#fff;border:3px dashed #aab7dc;box-shadow:none;color:var(--ink2)}
 .pill{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:.85rem}
 .notice{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;z-index:30;font-weight:700;max-width:90%;text-align:center;box-shadow:0 6px 18px #0004}
-.log{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(440px,94%);max-height:150px;overflow:auto;background:#ffffffee;border-radius:18px;padding:10px 12px;box-shadow:0 5px 0 var(--edge);font-size:.85rem;font-weight:600;z-index:5}
+.log{background:#fff;border-radius:18px;padding:10px 12px;margin:12px 0;max-height:150px;overflow:auto;box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line);font-size:.85rem;font-weight:600}
 .float{position:fixed;left:50%;top:40%;font-size:2.6rem;font-weight:900;animation:up 1.2s forwards;pointer-events:none;z-index:20}
 .bigpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(3rem,14vw,9rem);font-weight:900;color:transparent;-webkit-text-stroke:2px #333;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:25;animation:bigpop 1.4s ease-out forwards}
 @keyframes bigpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:.5;transform:translate(-50%,-50%) scale(1.05)}70%{opacity:.5}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
-#roundBoard{position:fixed;right:14px;bottom:14px;width:240px;max-height:42vh;overflow:auto;margin:0;padding:10px 12px;opacity:.72;font-size:.82rem;z-index:15;pointer-events:none}
-body.wide #stage.round{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:18px;align-items:start}
-body.wide #stage.round #cv{grid-column:1;grid-row:1}
-body.wide #stage.round .tools{grid-column:1;grid-row:2;margin-top:0}
-body.wide #stage.round > .card:not(#roundBoard){grid-column:2}
+#roundBoard{margin:12px 0;padding:10px 12px;font-size:.85rem}
+body.wide #stage.round{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:repeat(7,auto) 1fr;column-gap:18px;align-items:start}
+body.wide #stage.round #cv{grid-column:1;grid-row:1 / span 8}
+body.wide #stage.round .tools{grid-column:1;grid-row:9;margin-top:0}
+body.wide #stage.round > .card,body.wide #stage.round > .log{grid-column:2}
 body.wide .log{left:14px;transform:none;width:300px}
 .lanes{display:flex;gap:12px;margin:12px 0}
 .lane{flex:1;min-width:0;background:#f4f6fc;border-radius:18px;padding:8px}
@@ -345,8 +345,6 @@ body.hc .muted{color:#000}
 
   <!-- stage: playing, reveal, free draw -->
   <div id="stage" class="hidden">
-    <div class="card hidden" id="roundBoard"></div>
-
     <div class="card hidden" id="placePanel">
       <div id="placeBox" class="place"></div>
       <p class="muted" id="placeMsg" style="text-align:center;margin:10px 0 0"></p>
@@ -418,6 +416,8 @@ body.hc .muted{color:#000}
         <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--ink2)">Custom <input type="color" id="customColor" value="#7a4fbf" style="width:40px;height:32px;padding:0;border:0;border-radius:8px;background:none"></label>
       </div>
     </div>
+    <div class="card hidden" id="roundBoard"></div>
+    <div class="log hidden" id="logBox"></div>
   </div>
 
   <!-- results -->
@@ -439,7 +439,6 @@ body.hc .muted{color:#000}
 
 <div id="flash"></div>
 <div id="noticeBox" class="notice hidden"></div>
-<div class="log hidden" id="logBox"></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -2440,7 +2439,7 @@ function render() {
   if (inRound) renderBoard();
   $("readyPanel").classList.toggle("hidden", phase !== "ready");
   $("overBox").classList.toggle("hidden", phase !== "over");
-  $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "over"));
+  $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal"));
   $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
   $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
