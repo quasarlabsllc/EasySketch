@@ -154,6 +154,12 @@ body.lg .app{zoom:1.12}
 .modal{position:fixed;inset:0;background:rgba(43,45,66,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal-card{background:#fff;border-radius:22px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 5px 0 var(--edge)}
 .stack{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.modebar{margin:12px 0 6px}
+.modebar label{display:block;margin-bottom:4px}
+.modebar select,.boardmode{width:100%;background:#fff;color:var(--ink);border:3px solid var(--blue);border-radius:14px;padding:10px 12px;font-weight:800;font-size:1rem}
+.modebar select:disabled{opacity:1;border-color:var(--edge)}
+.modebar p{margin:6px 2px 0}
+.boardmode{margin:4px 0 8px;padding:8px 12px;font-size:.92rem}
 </style>
 </head>
 <body>
@@ -246,6 +252,7 @@ body.lg .app{zoom:1.12}
   <div class="home-col">
   <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
+    <select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="one">One drawer</option><option value="rotate">Take turns drawing</option></select>
     <div id="boardList"></div>
   </div>
 
@@ -297,6 +304,7 @@ body.lg .app{zoom:1.12}
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
     <div class="code" id="codeShow"></div>
+    <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One drawer</option><option value="rotate">Take turns drawing</option></select><p id="modeDesc" class="muted"></p></div>
     <div class="players" id="playersBox"></div>
     <div class="row" style="margin:10px 0 2px"><label style="margin:0">Team name</label></div>
     <input type="text" id="lobbyTeam" maxlength="30" placeholder="Team name" title="This is the name shown on the leaderboard">
@@ -304,7 +312,6 @@ body.lg .app{zoom:1.12}
     <p id="lobbyText" class="muted"></p>
     <div id="hostCtl">
       <button class="big" id="startBtn">Start game</button>
-      <div style="margin-top:10px"><button class="alt big" id="turnBtn">Turns</button></div>
       <div style="margin-top:10px"><button class="alt big" id="freeBtn">Free Draw</button></div>
     </div>
   </div>
@@ -1513,9 +1520,9 @@ function hostTick() {
   broadcast();
   render();
 }
-$("turnBtn").onclick = () => {
-  if (role !== "host") return;
-  S.turnMode = S.turnMode === "rotate" ? "one" : "rotate";
+$("modeSel").onchange = () => {
+  if (role !== "host") { render(); return; }
+  S.turnMode = $("modeSel").value === "rotate" ? "rotate" : "one";
   if (S.turnMode === "one") { S.drawers = [drawerList()[0] || S.drawerId]; S.drawerId = S.drawers[0]; }
   broadcast(); render();
 };
@@ -1912,7 +1919,9 @@ function render() {
     $("modeLine").textContent = S.players.length > 1
       ? S.players.length + " players · " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
       : "";
-    $("turnBtn").textContent = S.turnMode === "rotate" ? "Mode: take turns drawing" : "Mode: one drawer for the whole round";
+    $("modeSel").value = S.turnMode === "rotate" ? "rotate" : "one";
+    $("modeSel").disabled = !isHost;
+    $("modeDesc").textContent = S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
     $("lobbyText").textContent = isHost
       ? (S.players.length < 2 ? "Share this code with your partner."
         : canStart ? "Ready when you are."
@@ -2024,6 +2033,7 @@ function renderLog() {
 // ---------- leaderboard ----------
 let savedThisRound = false;
 $("saveScoreBtn").onclick = saveScore;
+$("boardMode").onchange = loadBoard;
 $("lobbyTeam").onchange = () => {
   if (role !== "host" || !S) return;
   S.teamName = $("lobbyTeam").value.trim().slice(0, 30) || ("Team " + myName);
@@ -2033,7 +2043,7 @@ $("lobbyTeam").onchange = () => {
 async function loadBoard() {
   const list = $("boardList");
   try {
-    const r = await fetch("/api/scores");
+    const r = await fetch("/api/scores?play=" + encodeURIComponent($("boardMode").value));
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
     const rowsHtml = [];
@@ -2060,7 +2070,7 @@ async function saveScore() {
     const r = await fetch("/api/scores", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ team, score: S.final.score, words: S.final.words, skips: S.final.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode })
+      body: JSON.stringify({ team, score: S.final.score, words: S.final.words, skips: S.final.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one" })
     });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
