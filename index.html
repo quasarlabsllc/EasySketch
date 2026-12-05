@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Easy Sketch: English Drawing Game</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fdf6e3;--blue:#ff7a59;--blue-d:#c94f2e;--ink:#2b2d42;--ink2:#5c5f7a;--field:#3a3f4d;--tile:#fff1d6;--edge:#e8d9b5}
 *{box-sizing:border-box}
@@ -35,8 +34,8 @@ label{display:block;font-size:.9rem;font-weight:800;color:var(--ink);margin-bott
 .gain{color:#2fb47c}.loss{color:#e35d5d}
 .status{padding:12px 14px;border-radius:14px;background:#fff7d6;margin:10px 0;font-size:.95rem;font-weight:700;color:var(--ink)}
 .status.bad{background:#ffe1e1;color:#8a1c1c}
-.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tile{position:relative;aspect-ratio:1/1;border-radius:18px;background:var(--tile);color:var(--ink);box-shadow:0 4px 0 #e0c9a0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:8px;text-transform:none;letter-spacing:0;font-size:.98rem;line-height:1.15}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.tile{position:relative;aspect-ratio:auto;min-height:44px;border-radius:14px;background:var(--tile);color:var(--ink);box-shadow:0 2px 0 #e0c9a0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:900;padding:6px 8px;font-size:.85rem;text-transform:none;letter-spacing:0;font-size:.98rem;line-height:1.15}
 .tile small{font-weight:700;font-size:.72rem;margin-top:5px;color:var(--ink2)}
 .tile.on{background:var(--blue);color:#fff;box-shadow:0 4px 0 var(--blue-d)}
 .tile.on small{color:#e8edff}
@@ -71,32 +70,22 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lane h4{margin:0 0 8px;font-size:.9rem;color:var(--ink2);text-align:center;text-transform:uppercase;letter-spacing:.06em}
 .lane .player{flex:none;margin-bottom:8px;cursor:pointer}
 .lane .player.empty{cursor:default}
-table.board{width:100%;border-collapse:collapse;font-size:.95rem}
-table.board th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);text-align:left;padding:6px 8px;font-weight:900}
-table.board td{padding:10px 8px;border-top:1px solid #efe3c6;vertical-align:middle}
-table.board td small{display:block;color:var(--ink2);font-size:.78rem;font-weight:600;margin-top:2px}
-table.board td.rank{width:28px;font-weight:900;color:var(--ink2)}
-table.board td.num,table.board th:not(:nth-child(1)):not(:nth-child(2)){text-align:right;font-variant-numeric:tabular-nums}
-table.board td.num{font-weight:800}
-.arcade{background:#0a0a1a;border:4px solid #2a2a5a;border-radius:12px;padding:14px 12px;box-shadow:inset 0 0 0 3px #000,0 0 0 3px #ffd400;font-family:"VT323",monospace;color:#7CFFB2}
-.arcade-title{font-family:"Press Start 2P",monospace;font-size:.85rem;color:#ffd400;text-align:center;margin:6px 0 16px;text-shadow:0 0 8px #ff9d00;animation:arcade-blink 1.2s steps(2,start) infinite}
-.arcade-row{display:grid;grid-template-columns:58px minmax(0,1fr) 84px 72px 72px;gap:10px;align-items:center;padding:8px 8px;font-size:1.7rem;line-height:1.1;border-bottom:2px dashed #2a2a5a}
-.arcade-head{color:#8a95ff;font-size:1.35rem;border-bottom:2px solid #5b6aff}
-.arcade-row .num{text-align:right;color:#fff}
-.arcade-row .nm{white-space:normal;overflow-wrap:anywhere;text-transform:uppercase;color:#fff}
-.arcade-row .nm small{display:block;font-size:1.05rem;color:#9fffc8;white-space:normal;overflow-wrap:anywhere;margin-top:2px}
-.arcade-row .rk{color:#7CFFB2}
-.arcade-row.r1{background:linear-gradient(90deg,rgba(255,212,0,.12),transparent)}
-.arcade-row.r1 .rk,.arcade-row.r1 .nm,.arcade-row.r1 .num{color:#ffd400;text-shadow:0 0 6px #ff9d00}
-.arcade-row.r2 .rk,.arcade-row.r2 .nm,.arcade-row.r2 .num{color:#e6e6f0}
-.arcade-row.r3 .rk,.arcade-row.r3 .nm,.arcade-row.r3 .num{color:#e08a4b}
-.arcade-foot{text-align:center;font-size:1.4rem;color:#5b6aff;margin-top:12px;animation:arcade-blink 1s steps(2,start) infinite}
-@keyframes arcade-blink{to{visibility:hidden}}
 @media (min-width:900px){
   .app{max-width:1180px}
   .home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 22px;align-items:start}
   .home-col .card:first-child{margin-top:12px}
 }
+.lb{display:flex;flex-direction:column;gap:2px}
+.lb-row{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 56px 56px;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;font-size:.92rem}
+.lb-row + .lb-row{border-top:1px solid #f0e6cc}
+.lb-head{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:800;border-top:0}
+.lb-rank{width:24px;height:24px;border-radius:50%;background:var(--tile);display:grid;place-items:center;font-weight:900;font-size:.78rem;color:var(--ink2)}
+.lb-rank.r1{background:#ffd54a;color:#5a4300}
+.lb-rank.r2{background:#d9dde8;color:#3b4252}
+.lb-rank.r3{background:#f0b58a;color:#5a2e0c}
+.lb-team{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.lb-num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+.lb-head .lb-num{color:var(--ink2);font-size:.68rem}
 .roleline{text-align:center;font-weight:900;font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:999px;padding:12px 18px;margin:8px 0;transition:background .2s}
 .roleline.is-drawer{background:#2f7bff;color:#fff;box-shadow:0 5px 0 #1b4fb3}
 .roleline.is-guesser{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0e1220}
@@ -160,20 +149,20 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
     <p class="muted" style="margin:10px 2px 0">Up to 24 players. If you use different languages, the game switches to Mixed Language automatically.</p>
   </div>
 
+  <div class="card">
+    <div class="section-title">Word lists</div>
+    <div id="tiles" class="tiles"></div>
+    <button id="newListBtn" class="alt" style="margin-top:10px">+ Create a new word list</button>
+    <button id="browseBtn" class="alt" style="margin-top:8px">Find lists from others</button>
+    <p class="muted" style="margin:10px 2px 0">General is the ranked list. Tap a list to add or remove it from the game.</p>
+  </div>
+
   </div>
   <div class="home-col">
   <div class="card">
     <div class="section-title">Leaderboard</div>
     <div id="boardList"></div>
     <button id="boardBtn" class="alt big">Refresh</button>
-  </div>
-
-  <div class="card">
-    <div class="section-title">Word lists</div>
-    <div id="tiles" class="tiles"></div>
-    <button id="newListBtn" class="alt big" style="margin-top:12px">+ Create a new word list</button>
-    <button id="browseBtn" class="alt big" style="margin-top:10px">Find lists from others</button>
-    <p class="muted" style="margin:10px 2px 0">General is the ranked list. Tap a list to add or remove it from the game.</p>
   </div>
 
   <div id="editor" class="card hidden">
@@ -1616,15 +1605,13 @@ async function loadBoard() {
     const r = await fetch("/api/scores");
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
-    const ord = ["1ST", "2ND", "3RD"];
     const rows = j.rows.map((x, k) => {
-      const rk = ord[k] || (k + 1) + "TH";
       const cls = k < 3 ? " r" + (k + 1) : "";
-      return "<div class=\"arcade-row" + cls + "\"><span class=\"rk\">" + rk + "</span><span class=\"nm\">" + esc(x.team) + "</span><span class=\"num\">" + x.score + "</span><span class=\"num\">" + x.words + "</span><span class=\"num\">" + x.skips + "</span></div>";
+      return "<div class=\"lb-row\"><span class=\"lb-rank" + cls + "\">" + (k + 1) + "</span><span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></div>";
     }).join("");
     list.innerHTML = j.rows.length
-      ? "<div class=\"arcade\"><div class=\"arcade-title\">HIGH SCORES</div><div class=\"arcade-row arcade-head\"><span>RANK</span><span>TEAM</span><span class=\"num\">PTS</span><span class=\"num\">WDS</span><span class=\"num\">SKP</span></div>" + rows + "</div>"
-      : "<div class=\"arcade\"><div class=\"arcade-title\">HIGH SCORES</div><div class=\"arcade-foot\">NO SCORES YET - PLAY A RANKED ROUND</div></div>";
+      ? "<div class=\"lb\"><div class=\"lb-row lb-head\"><span></span><span>Team</span><span class=\"lb-num\">Points</span><span class=\"lb-num\">Words</span><span class=\"lb-num\">Skips</span></div>" + rows + "</div>"
+      : "<p class=\"muted\">No ranked games yet.</p>";
   } catch (e) {
     list.innerHTML = "<p class=\"muted\">Couldn't load the leaderboard: " + esc(e.message) + "</p>";
   }
