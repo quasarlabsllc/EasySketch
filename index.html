@@ -208,7 +208,10 @@ body.rm #bellBtn.ring svg{animation:none}
 .badge{padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:900;background:var(--ink);color:#fff}
 .badge.wr{background:#c98a00}.badge.pr{background:#2fb36b}.badge.first{background:#5c5f7a}
 /* compact home screen */
-#lobbyBox .tile{min-height:36px;padding:4px 8px}
+#lobbyBox .tile{min-height:36px;padding:4px 8px;width:100%}
+.vtile{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+.votes{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:24px;padding-bottom:3px}
+.vdot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:900;color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--line);margin:0 2px}
 #lobbyBox .tiles{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 #setup .card{padding:10px 12px;margin:10px 0}
@@ -376,7 +379,7 @@ body.rm #bellBtn.ring svg{animation:none}
     <div class="muted">Room code</div>
     <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div>
     <div class="muted" style="margin-top:10px">Word lists</div>
-    <div id="lobbyTiles" class="tiles hidden"></div>
+    <div id="lobbyTiles" class="tiles"></div>
     <p id="lobbyLists" class="muted" style="margin:2px 0 6px"></p>
     <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><p id="modeDesc" class="muted"></p></div>
     <div class="players" id="playersBox"></div>
@@ -2328,7 +2331,44 @@ $("newWords").oninput = () => {
     box.append(b);
   });
 };
-function renderTiles() { fillTiles($("tiles")); fillTiles($("lobbyTiles")); }
+function renderTiles() { fillTiles($("tiles")); if (S && S.phase === "lobby") fillLobbyTiles(); }
+const VOTE_COLORS = ["#ff7a59", "#378ADD", "#1D9E75", "#c98a00", "#8a4fb5", "#e0609a", "#5c5f7a", "#4caf50"];
+function voteColor(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return VOTE_COLORS[h % VOTE_COLORS.length]; }
+function voteWinner() {
+  if (!S) return null;
+  const v = S.listVotes || {};
+  const ids = Object.keys(v).filter(id => S.players.some(p => p.id === id));
+  if (!ids.length) return null;
+  const cnt = {};
+  ids.forEach(id => { cnt[v[id]] = (cnt[v[id]] || 0) + 1; });
+  const max = Math.max(...Object.values(cnt));
+  const tied = LIST_DEFS.map(d => d.key).filter(k => cnt[k] === max);
+  return tied.includes(v[S.hostId]) ? v[S.hostId] : tied[0];
+}
+function setListVote(id, key) {
+  if (role !== "host" || !S || S.phase !== "lobby" || !S.players.some(p => p.id === id) || !LIST_DEFS.some(d => d.key === key)) return;
+  S.listVotes = S.listVotes || {};
+  if (S.listVotes[id] === key) delete S.listVotes[id]; else S.listVotes[id] = key;
+  const w = voteWinner(); if (w) rankedKey = w;
+  S.voteWinner = rankedKey; S.listsText = listsText();
+  renderTiles(); broadcast(); render();
+}
+function fillLobbyTiles() {
+  const box = $("lobbyTiles");
+  if (!S || !box) return;
+  const v = S.listVotes || {};
+  const win = S.voteWinner || rankedKey;
+  const dots = key => S.players.filter(p => v[p.id] === key).map(p => "<span class=\"vdot\" title=\"" + esc(p.name) + "\" style=\"background:" + voteColor(p.id) + "\">" + esc((p.name || "?").charAt(0).toUpperCase()) + "</span>").join("");
+  let html = "";
+  LIST_DEFS.forEach(d => {
+    html += "<div class=\"vtile\"><div class=\"votes\">" + dots(d.key) + "</div><button type=\"button\" class=\"tile" + (win === d.key ? " on" : "") + "\" data-vote=\"" + d.key + "\">" + esc(d.name) + "<small>ranked</small></button></div>";
+  });
+  if (role === "host") {
+    STANDARD.forEach(x => { html += "<div class=\"vtile\"><div class=\"votes\"></div><button type=\"button\" class=\"tile" + (picked.has(x.name) ? " on" : "") + "\" data-pick=\"" + esc(x.name) + "\">" + esc(x.name) + "<small>standard · " + x.words.length + " words</small></button></div>"; });
+    custom.forEach(x => { html += "<div class=\"vtile\"><div class=\"votes\"></div><button type=\"button\" class=\"tile" + (picked.has(x.name) ? " on" : "") + "\" data-pick=\"" + esc(x.name) + "\">" + esc(x.name) + "<small>" + x.words.length + " words</small></button></div>"; });
+  }
+  if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
+}
 function listsText() {
   const d = LIST_DEFS.find(x => x.key === rankedKey) || LIST_DEFS[0];
   return d.name + (picked.size ? " + " + [...picked].join(", ") + " (casual)" : " (ranked)");
@@ -2568,6 +2608,7 @@ async function connect() {
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
   R.on("lobbyready", d => { if (role === "host") setLobbyReady(d.from, d.on); });
   R.on("lobbymove", d => { if (role === "host") lobbyToggle(d.from); });
+  R.on("listvote", d => { if (role === "host") setListVote(d.from, d.key); });
   R.on("ready", d => { if (role === "host" && playerOf(d.from)) castVote("ready", d.from); });
   R.on("skipvote", d => { if (role === "host" && playerOf(d.from)) castVote("skip", d.from); });
   R.on("move", d => { if (role === "host" && playerOf(d.from)) castMove(d.from, d.side); });
@@ -3176,9 +3217,11 @@ function render() {
       : "";
     $("modeSel").value = S.turnMode === "rotate" ? "rotate" : "one";
     $("modeSel").disabled = !isHost;
-    if (isHost && S.listsText !== listsText()) { S.listsText = listsText(); broadcast(); }
-    $("lobbyTiles").classList.toggle("hidden", !isHost);
-    $("lobbyLists").classList.toggle("hidden", isHost);
+    if (isHost) {
+      const w = voteWinner(); if (w) rankedKey = w;
+      if (S.voteWinner !== rankedKey || S.listsText !== listsText()) { S.voteWinner = rankedKey; S.listsText = listsText(); broadcast(); }
+    }
+    fillLobbyTiles();
     $("lobbyLists").textContent = S.listsText || "";
     $("modeDesc").textContent = S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
     $("lobbyText").textContent = S.players.length < 2 ? (isHost ? "Share this code with your partner." : "Waiting for more players…")
@@ -3591,6 +3634,16 @@ $("lobbyReadyBtn").onclick = () => {
   const on = !(S.lobbyReady && S.lobbyReady[me]);
   if (role === "host") setLobbyReady(me, on); else R.emit("lobbyready", { from: me, on });
 };
+$("lobbyTiles").addEventListener("pointerdown", e => {
+  const b = e.target.closest("button");
+  if (!b || !S || S.phase !== "lobby") return;
+  if (b.dataset.vote) {
+    if (role === "host") setListVote(me, b.dataset.vote); else R.emit("listvote", { from: me, key: b.dataset.vote });
+  } else if (b.dataset.pick && role === "host") {
+    picked.has(b.dataset.pick) ? picked.delete(b.dataset.pick) : picked.add(b.dataset.pick);
+    S.listsText = listsText(); renderTiles(); broadcast(); render();
+  }
+});
 $("playersBox").addEventListener("pointerdown", e => {
   const el = e.target.closest("[data-id]");
   if (!el || !S || S.phase !== "lobby") return;
