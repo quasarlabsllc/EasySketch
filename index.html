@@ -2254,9 +2254,18 @@ function lev(a, b) {
   }
   return prev[b.length];
 }
+// Singular/plural counts as the same word: "waffles" matches "waffle", "pants" matches "pant".
+function sameWord(g, ans) {
+  const a = fold(g), b = fold(ans);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const forms = x => { const o = [x]; if (x.length > 3 && x.endsWith("s")) o.push(x.slice(0, -1)); if (x.length > 4 && x.endsWith("es")) o.push(x.slice(0, -2)); return o; };
+  const fb = forms(b);
+  return forms(a).some(f => f.length >= 3 && fb.includes(f));
+}
 function isClose(g, ans) {
   const a = fold(g), b = fold(ans);
-  if (!a || a === b) return false;
+  if (!a || a === b || sameWord(g, ans)) return false;
   if (lev(a, b) <= 1) return true;
   if (a.length === b.length) {
     const d = [];
@@ -3001,7 +3010,7 @@ function doGuess(from, text) {
   const who = nameOf(from);
   const lang = langOf(from);
   const ans = H.answers[lang];
-  if (fold(g) === fold(ans)) {
+  if (sameWord(g, ans)) {
     const age = (Date.now() - H.wordStart) / 1000;
     const gain = pts(valueFor(H.cur, lang), age);
     S.score += gain;
