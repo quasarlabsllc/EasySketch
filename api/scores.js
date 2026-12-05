@@ -60,9 +60,16 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: "Bad score." });
       }
       if (words < 0 || skips < 0) return res.status(400).json({ error: "Bad score." });
-      await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode, play, list)
-        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode}, ${play}, ${list})`;
-      return res.status(200).json({ ok: true });
+      const ins = await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode, play, list)
+        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode}, ${play}, ${list}) RETURNING id`;
+      // Where did this game land? Ties rank behind earlier games, so our row counts itself.
+      const rk = await q`SELECT COUNT(*) FILTER (WHERE score >= ${score})::int AS rank, COUNT(*)::int AS total
+        FROM easysketch_scores WHERE play = ${play} AND list = ${list}`;
+      const pb = await q`SELECT MAX(score)::int AS best FROM easysketch_scores
+        WHERE play = ${play} AND list = ${list} AND lower(team) = lower(${team}) AND id <> ${ins[0].id}`;
+      const top = await q`SELECT team, score, words FROM easysketch_scores
+        WHERE play = ${play} AND list = ${list} ORDER BY score DESC, created_at ASC LIMIT 3`;
+      return res.status(200).json({ ok: true, rank: rk[0].rank, total: rk[0].total, prevBest: pb[0].best, top });
     }
 
     return res.status(405).json({ error: "Method not allowed" });

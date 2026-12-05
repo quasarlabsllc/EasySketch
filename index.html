@@ -199,6 +199,14 @@ body.rm #bellBtn.ring svg{animation:none}
 #frToast .t{background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px #0005;font-weight:700}
 #frToast .t span.m{flex:1}
 #frToast .t button{padding:6px 12px;font-size:.85rem;box-shadow:none}
+#overBoard{margin:10px 0;text-align:left;max-width:420px;margin-left:auto;margin-right:auto}
+.ob-h{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin-bottom:2px}
+.ob-row,.ob-you{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--edge);flex-wrap:wrap}
+.ob-team{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob-you{border:0;margin-top:6px;padding:8px 10px;background:var(--tile);border-radius:12px;box-shadow:0 0 0 2px var(--line)}
+.ob-rank{font-weight:900}
+.badge{padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:900;background:var(--ink);color:#fff}
+.badge.wr{background:#c98a00}.badge.pr{background:#2fb36b}.badge.first{background:#5c5f7a}
 /* compact home screen */
 #lobbyBox .tile{min-height:36px;padding:4px 8px}
 #lobbyBox .tiles{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
@@ -471,6 +479,7 @@ body.rm #bellBtn.ring svg{animation:none}
     <div id="overText" class="mid"></div>
     <div id="overWord" class="mid" data-noi18n style="font-weight:800"></div>
     <p class="muted" id="overRanked"></p>
+    <div id="overBoard" class="hidden" data-noi18n></div>
     <div class="row"><button id="againBtn">Lobby</button></div>
   </div>
 </div>
@@ -2990,7 +2999,7 @@ function endRound() {
   S.roundLeft = 0;
   S.final = { score: S.score, words: S.words, skips: S.skips || 0 };
   S.lastWord = (H.cur && wasPlaying) ? { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr } : null;
-  S.saveState = S.ranked ? "saving" : "casual";
+  S.saveState = S.ranked ? "saving" : "casual"; S.result = null;
   broadcast(); render();
   autoSave().then(() => { if (S && S.phase === "over") { broadcast(); render(); } });
 }
@@ -3201,6 +3210,7 @@ function render() {
   if (phase === "over") {
     $("overTitle").textContent = "Round over!";
     $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
+    renderOverBoard();
     $("overWord").textContent = S.lastWord ? ({ en: "The word was: ", pt: "A palavra era: ", es: "La palabra era: ", fr: "Le mot était : " }[uiL()]) + (textFor(S.lastWord, myLang) || S.lastWord.en) : "";
     $("overRanked").textContent = !S.ranked ? "Casual game (custom lists used): not on the leaderboard."
       : S.saveState === "saved" ? "Saved to the leaderboard as " + (S.savedName || "your team") + "."
@@ -3326,6 +3336,27 @@ async function loadBoard() {
     list.innerHTML = "<p class=\"muted\">Couldn't load the leaderboard: " + esc(e.message) + "</p>";
   }
 }
+function renderOverBoard() {
+  const box = $("overBoard"), r = S.result;
+  if (!S.ranked || !r) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const L = {
+    en: { top: "Top 3", you: "Your team", of: "of", wr: "WR", pr: "PR", first: "First score", t5: "Top 5", t10: "Top 10", wrT: "World record", prT: "New personal best", pts: "pts" },
+    pt: { top: "Top 3", you: "Sua equipe", of: "de", wr: "WR", pr: "PR", first: "Primeira pontuação", t5: "Top 5", t10: "Top 10", wrT: "Recorde mundial", prT: "Novo recorde pessoal", pts: "pts" },
+    es: { top: "Top 3", you: "Tu equipo", of: "de", wr: "WR", pr: "PR", first: "Primer puntaje", t5: "Top 5", t10: "Top 10", wrT: "Récord mundial", prT: "Nuevo récord personal", pts: "pts" },
+    fr: { top: "Top 3", you: "Votre équipe", of: "sur", wr: "WR", pr: "PR", first: "Premier score", t5: "Top 5", t10: "Top 10", wrT: "Record du monde", prT: "Nouveau record personnel", pts: "pts" }
+  }[uiL()];
+  const badges = [];
+  if (r.rank === 1) badges.push(["wr", L.wr, L.wrT]);
+  if (r.prevBest !== null && r.prevBest !== undefined && r.score > r.prevBest) badges.push(["pr", L.pr, L.prT]);
+  else if (r.prevBest === null || r.prevBest === undefined) badges.push(["first", "", L.first]);
+  if (r.rank > 1 && r.rank <= 5) badges.push(["top", L.t5, L.t5]);
+  else if (r.rank > 5 && r.rank <= 10) badges.push(["top", L.t10, L.t10]);
+  const top = (r.top || []).map((x, i) => "<div class=\"ob-row\"><span class=\"lb-rank r" + (i + 1) + "\">" + (i + 1) + "</span><span class=\"ob-team\">" + esc(x.team) + "</span><b>" + x.score + " " + L.pts + "</b></div>").join("");
+  box.innerHTML = "<div class=\"ob-h\">" + L.top + "</div>" + top +
+    "<div class=\"ob-you\"><span class=\"ob-rank\">#" + r.rank + " " + L.of + " " + r.total + "</span><span class=\"ob-team\">" + esc(r.team) + " · <b>" + r.score + " " + L.pts + "</b></span>" +
+    badges.map(b => "<span class=\"badge " + b[0] + "\" title=\"" + esc(b[2]) + "\">" + esc(b[1] || b[2]) + "</span>").join("") + "</div>";
+  box.classList.remove("hidden");
+}
 async function autoSave() {
   const f = S.final;
   if (!S.ranked) { S.saveState = "casual"; return; }
@@ -3340,6 +3371,8 @@ async function autoSave() {
       body: JSON.stringify({ team, score: f.score, words: f.words, skips: f.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one", list: S.listKey || "general" })
     });
     if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json().catch(() => ({}));
+    if (j && j.rank) S.result = { rank: j.rank, total: j.total, prevBest: j.prevBest, top: j.top || [], score: f.score, team };
     S.saveState = "saved";
     loadBoard();
   } catch (e) {
