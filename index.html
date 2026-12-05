@@ -80,11 +80,9 @@ body.wide .log{left:14px;transform:none;width:300px}
 }
 .lb{display:flex;flex-direction:column;gap:2px}
 .lb-row{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 56px 56px;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;font-size:.92rem}
-.lb-row + .lb-row{border-top:1px solid #f0e6cc}
 .lb-item summary{list-style:none;cursor:pointer;border-radius:12px}
 .lb-item summary::-webkit-details-marker{display:none}
 .lb-item[open] summary{background:var(--tile)}
-.lb-item + .lb-item summary{border-top:1px solid #f0e6cc}
 .lb-players{padding:2px 8px 8px 40px;font-size:.85rem;color:var(--ink2);font-weight:600}
 .lb-head{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:800;border-top:0}
 .lb-rank{width:24px;height:24px;border-radius:50%;background:var(--tile);display:grid;place-items:center;font-weight:900;font-size:.78rem;color:var(--ink2)}
@@ -140,58 +138,83 @@ body.hc .card{border:3px solid #000}
 body.hc button{border:2px solid #000}
 body.hc .muted{color:#000}
 body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition:none!important}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.acct-pill{display:inline-flex;align-items:center;gap:8px;background:var(--tile);color:var(--ink);box-shadow:0 4px 0 #e0c9a0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem;border:0}
+.acct-pill.hidden{display:none!important}
+.ob-steps{margin:8px 0 12px;padding-left:20px;font-weight:600;color:var(--ink2)}
+.lbcard{display:flex;flex-direction:column}
+#boardList{flex:1;display:flex;flex-direction:column}
+.lb{flex:1;display:flex;flex-direction:column;gap:0}
+.lb > *{border-bottom:1px solid var(--edge)}
+.lb > *:last-child{border-bottom:none}
+.lb-row{min-height:40px;box-sizing:border-box}
+.lb-empty{color:var(--ink2)}
+body.lg .app{zoom:1.12}
 </style>
 </head>
 <body>
 <div class="app">
-<h1>Easy Sketch 🎨</h1>
+<div class="hdr"><h1>Easy Sketch 🎨</h1><button id="acctPill" class="acct-pill" type="button" aria-label="Settings and sign in"></button></div>
 <div id="status" class="status hidden"></div>
 
 <!-- HOME -->
 <div id="setup">
+  <div id="onboard" class="card hidden">
+    <div class="section-title">Welcome to Easy Sketch</div>
+    <ol class="ob-steps">
+      <li>Pick your name and language below.</li>
+      <li>Create a room to play with a partner, or try Free Draw on your own.</li>
+      <li>Want your name and settings saved? Open Settings at the top right.</li>
+    </ol>
+    <div class="row"><button id="obDone" class="big">Got it</button></div>
+  </div>
+
+  <div id="acctCard" class="card hidden">
+    <div class="section-title">Settings and account</div>
+    <p id="acctLine" class="muted">Playing as a guest. Sign in to save your name, avatar and settings.</p>
+    <div class="row" style="margin-top:8px"><button id="acctOutBtn" class="alt fit hidden">Log out</button></div>
+    <div id="authPanel" class="hidden acct-box">
+      <div class="row"><button id="authModeBtn" class="alt fit">I have an account</button></div>
+      <div class="row" style="margin-top:10px"><input type="email" id="authEmail" placeholder="Email" autocomplete="email"></div>
+      <div class="row" style="margin-top:8px"><input type="password" id="authPw" placeholder="Password (8+ characters)" autocomplete="current-password"></div>
+      <div class="row" id="authNameRow" style="margin-top:8px"><input type="text" id="authName" placeholder="Display name (up to 20)" maxlength="20"></div>
+      <div class="row" style="margin-top:10px"><button id="authGo" class="big">Create account</button></div>
+      <div style="margin-top:8px"><button id="forgotOpenBtn" class="alt fit">Forgot password?</button></div>
+      <p id="authMsg" class="muted acct-msg"></p>
+    </div>
+    <div id="forgotPanel" class="hidden acct-box">
+      <p class="muted">Enter your email and we'll send a link to choose a new password.</p>
+      <div class="row" style="margin-top:8px"><input type="email" id="forgotEmail" placeholder="Email" autocomplete="email"></div>
+      <div class="row" style="margin-top:10px"><button id="forgotGo" class="big">Send reset link</button><button id="forgotBackBtn" class="alt fit">Back</button></div>
+      <p id="forgotMsg" class="muted acct-msg"></p>
+    </div>
+    <div id="resetPanel" class="hidden acct-box">
+      <p class="muted">Choose a new password for your account.</p>
+      <div class="row" style="margin-top:8px"><input type="password" id="resetPw" placeholder="New password (8+ characters)" autocomplete="new-password"></div>
+      <div class="row" style="margin-top:10px"><button id="resetGo" class="big">Set new password</button></div>
+      <p id="resetMsg" class="muted acct-msg"></p>
+    </div>
+    <div id="profilePanel" class="hidden acct-box">
+      <label>Avatar</label>
+      <div id="avatarRow" class="row"></div>
+      <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
+      <div class="row" style="margin-top:10px"><button id="profSave" class="big">Save profile</button></div>
+      <p id="profMsg" class="muted acct-msg"></p>
+    </div>
+    <div class="acct-box">
+      <label>Display</label>
+      <div class="setrow"><input type="checkbox" id="setHC"> High contrast (stronger borders and text)</div>
+      <div class="setrow"><input type="checkbox" id="setRM"> Reduce motion (no animations)</div>
+      <div class="setrow"><input type="checkbox" id="setLG"> Larger text</div>
+      <p id="setMsg" class="muted acct-msg">Saved on this device. Signed-in players also keep these on their account.</p>
+    </div>
+  </div>
+
   <div class="card topbar">
     <div class="row">
       <div><label>Your name</label><input type="text" id="myName" value="Me"></div>
       <div><label>Your language</label>
         <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option></select></div>
-    </div>
-    <div class="row acct-bar">
-      <span id="acctAv" class="acct-av hidden"></span>
-      <span id="acctLine" class="muted">Playing as a guest. Sign in to save your name, avatar and settings.</span>
-      <button id="acctOpenBtn" class="alt fit">Sign in</button>
-      <button id="acctOutBtn" class="alt fit hidden">Log out</button>
-    </div>
-    <div id="acctBox" class="hidden acct-box">
-      <div id="authPanel" class="hidden">
-        <div class="row"><button id="authModeBtn" class="alt fit">I have an account</button></div>
-        <div class="row" style="margin-top:10px"><input type="email" id="authEmail" placeholder="Email" autocomplete="email"></div>
-        <div class="row" style="margin-top:8px"><input type="password" id="authPw" placeholder="Password (8+ characters)" autocomplete="current-password"></div>
-        <div class="row" id="authNameRow" style="margin-top:8px"><input type="text" id="authName" placeholder="Display name (up to 20)" maxlength="20"></div>
-        <div class="row" style="margin-top:10px"><button id="authGo" class="big">Create account</button></div>
-        <div style="margin-top:8px"><button id="forgotOpenBtn" class="alt fit">Forgot password?</button></div>
-        <p id="authMsg" class="muted acct-msg"></p>
-      </div>
-      <div id="forgotPanel" class="hidden">
-        <p class="muted">Enter your email and we'll send a link to choose a new password.</p>
-        <div class="row" style="margin-top:8px"><input type="email" id="forgotEmail" placeholder="Email" autocomplete="email"></div>
-        <div class="row" style="margin-top:10px"><button id="forgotGo" class="big">Send reset link</button><button id="forgotBackBtn" class="alt fit">Back</button></div>
-        <p id="forgotMsg" class="muted acct-msg"></p>
-      </div>
-      <div id="resetPanel" class="hidden">
-        <p class="muted">Choose a new password for your account.</p>
-        <div class="row" style="margin-top:8px"><input type="password" id="resetPw" placeholder="New password (8+ characters)" autocomplete="new-password"></div>
-        <div class="row" style="margin-top:10px"><button id="resetGo" class="big">Set new password</button></div>
-        <p id="resetMsg" class="muted acct-msg"></p>
-      </div>
-      <div id="profilePanel" class="hidden">
-        <label>Avatar</label>
-        <div id="avatarRow" class="row"></div>
-        <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
-        <div class="setrow"><input type="checkbox" id="setHC"> High contrast (stronger borders and text)</div>
-        <div class="setrow"><input type="checkbox" id="setRM"> Reduce motion (no animations)</div>
-        <div class="row" style="margin-top:10px"><button id="profSave" class="big">Save profile</button></div>
-        <p id="profMsg" class="muted acct-msg"></p>
-      </div>
     </div>
   </div>
   <div class="home-grid"><div class="home-col">
@@ -219,7 +242,6 @@ body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition
   <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
     <div id="boardList"></div>
-    <button id="boardBtn" class="alt big">Refresh</button>
   </div>
 
   <div id="editor" class="card hidden">
@@ -1492,6 +1514,7 @@ function render() {
   }
   $("appbar").classList.toggle("hidden", phase === "free" && code === "SOLO");
   $("lobbyBox").classList.toggle("hidden", phase !== "lobby");
+  $("acctPill").classList.toggle("hidden", $("setup").classList.contains("hidden"));
   $("stage").classList.toggle("hidden", !(phase === "playing" || phase === "reveal" || phase === "free" || phase === "ready"));
   $("roundBoard").classList.toggle("hidden", !inRound);
   if (inRound) renderBoard();
@@ -1657,7 +1680,6 @@ function renderLog() {
 // ---------- leaderboard ----------
 // ---------- leaderboard ----------
 let savedThisRound = false;
-$("boardBtn").onclick = loadBoard;
 $("saveScoreBtn").onclick = saveScore;
 $("lobbyTeam").onchange = () => {
   if (role !== "host" || !S) return;
@@ -1667,19 +1689,22 @@ $("lobbyTeam").onchange = () => {
 };
 async function loadBoard() {
   const list = $("boardList");
-  list.innerHTML = "<li>Loading…</li>";
   try {
     const r = await fetch("/api/scores");
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
-    const rows = j.rows.slice(0, 10).map((x, k) => {
-      const cls = k < 3 ? " r" + (k + 1) : "";
+    const rowsHtml = [];
+    for (let k = 0; k < 10; k++) {
+      const x = j.rows[k];
+      const rank = "<span class=\"lb-rank" + (k < 3 ? " r" + (k + 1) : "") + "\">" + (k + 1) + "</span>";
+      if (!x) {
+        rowsHtml.push("<div class=\"lb-row lb-empty\">" + rank + "<span class=\"lb-team\"></span><span class=\"lb-num\"></span><span class=\"lb-num\"></span><span class=\"lb-num\"></span></div>");
+        continue;
+      }
       const names = String(x.players || "").split(" + ").filter(Boolean).map(esc).join(" · ");
-      return "<details class=\"lb-item\"><summary class=\"lb-row\"><span class=\"lb-rank" + cls + "\">" + (k + 1) + "</span><span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>";
-    }).join("");
-    list.innerHTML = j.rows.length
-      ? "<div class=\"lb\"><div class=\"lb-row lb-head\"><span></span><span>Team</span><span class=\"lb-num\">Points</span><span class=\"lb-num\">Words</span><span class=\"lb-num\">Skips</span></div>" + rows + "</div>"
-      : "<p class=\"muted\">No ranked games yet.</p>";
+      rowsHtml.push("<details class=\"lb-item\"><summary class=\"lb-row\">" + rank + "<span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>");
+    }
+    list.innerHTML = "<div class=\"lb\"><div class=\"lb-row lb-head\"><span></span><span>Team</span><span class=\"lb-num\">Points</span><span class=\"lb-num\">Words</span><span class=\"lb-num\">Skips</span></div>" + rowsHtml.join("") + "</div>" + (j.rows.length ? "" : "<p class=\"muted\">No ranked games yet.</p>");
   } catch (e) {
     list.innerHTML = "<p class=\"muted\">Couldn't load the leaderboard: " + esc(e.message) + "</p>";
   }
@@ -1901,16 +1926,35 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
+  const PANELS = ["authPanel", "forgotPanel", "resetPanel", "profilePanel"];
   let accUser = null, authMode = "register", selAvatar = "coral", resetToken = "";
 
   const localSettings = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || "{}"); } catch (e) { return {}; } };
   const keepLocal = s => { try { localStorage.setItem(SETKEY, JSON.stringify(s)); } catch (e) {} };
+  const boxSettings = () => ({ highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked, largeText: $a("setLG").checked });
 
   function applySettings(s) {
     s = s || {};
     document.body.classList.toggle("hc", !!s.highContrast);
     document.body.classList.toggle("rm", !!s.reduceMotion);
+    document.body.classList.toggle("lg", !!s.largeText);
+    $a("setHC").checked = !!s.highContrast;
+    $a("setRM").checked = !!s.reduceMotion;
+    $a("setLG").checked = !!s.largeText;
   }
+
+  async function changeSettings() {
+    const s = boxSettings();
+    applySettings(s);
+    keepLocal(s);
+    if (!accUser) { $a("setMsg").textContent = "Saved on this device. Sign in to keep these on your account."; return; }
+    try {
+      const j = await api("profile", { settings: s });
+      accUser = j.user;
+      $a("setMsg").textContent = "Saved to your account.";
+    } catch (e) { $a("setMsg").textContent = e.message; }
+  }
+  ["setHC", "setRM", "setLG"].forEach(id => { $a(id).onchange = changeSettings; });
 
   async function api(action, body) {
     const r = await fetch("/api/account?action=" + action, {
@@ -1923,22 +1967,28 @@ renderTiles();
     return j;
   }
 
-  function showPanel(which) {
-    ["authPanel", "forgotPanel", "resetPanel", "profilePanel"].forEach(id => $a(id).classList.add("hidden"));
-    $a("acctBox").classList.toggle("hidden", !which);
+  function openAcct(which) {
+    $a("acctCard").classList.remove("hidden");
+    PANELS.forEach(id => $a(id).classList.toggle("hidden", id !== which));
     if (which) $a(which).classList.remove("hidden");
   }
+  function closeAcct() { $a("acctCard").classList.add("hidden"); }
 
   function renderAccount() {
     const u = accUser;
     $a("acctLine").textContent = u ? "Signed in as " + u.name + "." : "Playing as a guest. Sign in to save your name, avatar and settings.";
-    $a("acctOpenBtn").textContent = u ? "Profile" : "Sign in";
     $a("acctOutBtn").classList.toggle("hidden", !u);
-    const av = $a("acctAv");
-    av.classList.toggle("hidden", !u);
+    const pill = $a("acctPill");
+    pill.textContent = "";
     if (u) {
+      const av = document.createElement("span");
+      av.className = "acct-av";
       av.style.background = COLORS[u.avatar] || COLORS.coral;
       av.textContent = (u.name || "?").charAt(0).toUpperCase();
+      pill.appendChild(av);
+      pill.appendChild(document.createTextNode(" " + u.name + "  ·  Settings"));
+    } else {
+      pill.textContent = "Sign in  ·  Settings";
     }
     $a("myName").disabled = !!u;
     if (u) $a("myName").value = u.name;
@@ -1969,10 +2019,8 @@ renderTiles();
     selAvatar = user.avatar;
     markAvatar();
     $a("profName").value = user.name;
-    $a("setHC").checked = !!(user.settings && user.settings.highContrast);
-    $a("setRM").checked = !!(user.settings && user.settings.reduceMotion);
     renderAccount();
-    showPanel(null);
+    closeAcct();
   }
 
   function setAuthMode(mode) {
@@ -1984,10 +2032,11 @@ renderTiles();
     $a("authMsg").textContent = "";
   }
 
-  $a("acctOpenBtn").onclick = () => {
-    if (accUser) return showPanel("profilePanel");
+  $a("acctPill").onclick = () => {
+    if (!$a("acctCard").classList.contains("hidden")) return closeAcct();
+    if (accUser) return openAcct("profilePanel");
     setAuthMode("register");
-    showPanel("authPanel");
+    openAcct("authPanel");
   };
   $a("authModeBtn").onclick = () => setAuthMode(authMode === "register" ? "login" : "register");
 
@@ -1997,13 +2046,13 @@ renderTiles();
       const body = { email: $a("authEmail").value, password: $a("authPw").value };
       if (authMode === "register") body.name = $a("authName").value;
       const j = await api(authMode, body);
-      afterLogin(j.user);
       $a("authPw").value = "";
+      afterLogin(j.user);
     } catch (e) { $a("authMsg").textContent = e.message; }
   };
 
-  $a("forgotOpenBtn").onclick = () => { $a("forgotEmail").value = $a("authEmail").value; $a("forgotMsg").textContent = ""; showPanel("forgotPanel"); };
-  $a("forgotBackBtn").onclick = () => { setAuthMode(authMode); showPanel("authPanel"); };
+  $a("forgotOpenBtn").onclick = () => { $a("forgotEmail").value = $a("authEmail").value; $a("forgotMsg").textContent = ""; openAcct("forgotPanel"); };
+  $a("forgotBackBtn").onclick = () => { setAuthMode(authMode); openAcct("authPanel"); };
   $a("forgotGo").onclick = async () => {
     $a("forgotMsg").textContent = "";
     try {
@@ -2021,14 +2070,10 @@ renderTiles();
     } catch (e) { $a("resetMsg").textContent = e.message; }
   };
 
-  $a("setHC").onchange = () => { applySettings({ highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked }); };
-  $a("setRM").onchange = () => { applySettings({ highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked }); };
-
   $a("profSave").onclick = async () => {
     $a("profMsg").textContent = "";
-    const settings = { highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked };
     try {
-      const j = await api("profile", { name: $a("profName").value, avatar: selAvatar, settings });
+      const j = await api("profile", { name: $a("profName").value, avatar: selAvatar, settings: boxSettings() });
       afterLogin(j.user);
       $a("profMsg").textContent = "Saved.";
     } catch (e) { $a("profMsg").textContent = e.message; }
@@ -2038,13 +2083,19 @@ renderTiles();
     try { await api("logout", {}); } catch (e) {}
     accUser = null;
     applySettings(localSettings());
-    $a("myName").disabled = false;
     renderAccount();
-    showPanel(null);
+    openAcct(null);
+    closeAcct();
+  };
+
+  $a("obDone").onclick = () => {
+    try { localStorage.setItem("es_onboarded", "1"); } catch (e) {}
+    $a("onboard").classList.add("hidden");
   };
 
   async function init() {
     applySettings(localSettings());
+    try { if (!localStorage.getItem("es_onboarded")) $a("onboard").classList.remove("hidden"); } catch (e) {}
     const token = new URLSearchParams(location.search).get("reset");
     if (token) {
       resetToken = token;
@@ -2059,7 +2110,7 @@ renderTiles();
       buildAvatars([]);
       renderAccount();
     }
-    if (resetToken) showPanel("resetPanel");
+    if (resetToken) openAcct("resetPanel");
   }
   init();
 })();
