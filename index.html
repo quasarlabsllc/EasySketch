@@ -134,8 +134,6 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 .av-pick.on{border-color:var(--ink)}
 .setrow{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600;color:var(--ink)}
 .setrow input{width:auto}
-body.hc .card{border:3px solid #000}
-body.hc button{border:2px solid #000}
 body.hc .muted{color:#000}
 body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition:none!important}
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -162,11 +160,39 @@ body.lg .app{zoom:1.12}
 .boardmode{margin:4px 0 8px;padding:8px 12px;font-size:.92rem}
 .boardsel{display:flex;gap:8px}
 .boardsel .boardmode{flex:1;min-width:0}
+/* borders: drawn with shadows so nothing shifts */
+:root{--line:#2b2d42}
+.card,.appbar{box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line)}
+button{box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line)}
+button:active{box-shadow:0 0 0 2px var(--line),0 1px 0 2px var(--line)}
+button.alt{box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line)}
+.tile,.tile.on{box-shadow:0 0 0 2px var(--line)}
+input[type=text],input[type=email],input[type=password],textarea,select{box-shadow:0 0 0 2px var(--line)}
+h1{box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line)}
+.acct-pill{box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line)}
+.modal-card{box-shadow:0 0 0 2px var(--line),0 4px 0 2px var(--line)}
+body.hc .card,body.hc .appbar,body.hc .modal-card{box-shadow:0 0 0 4px #000,0 4px 0 4px #000}
+body.hc button,body.hc input,body.hc select,body.hc textarea,body.hc .tile{box-shadow:0 0 0 3px #000}
+body.hc .muted{color:#000}
+/* compact home screen */
+#setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+#setup .card{padding:10px 12px;margin:10px 0}
+#setup .section-title{margin:0 0 6px;font-size:1rem}
+#setup button{padding:8px 14px}
+#setup button.big{padding:10px;font-size:1rem}
+#setup input[type=text],#setup select{padding:8px 12px}
+#setup .tile{min-height:36px;padding:4px 8px}
+#setup .tile small{margin-top:2px}
+#setup .muted{font-size:.84rem}
+#setup .lb-row{min-height:32px;padding:3px 8px}
+#setup .row[style*="margin-top:10px"]{margin-top:8px!important}
+.hdr h1{margin:6px 0 10px;padding:6px 16px;font-size:1.25rem}
+.hdr{margin-bottom:2px}
 </style>
 </head>
 <body>
 <div class="app">
-<div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
+<div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="howBtn" class="acct-pill" type="button">How to play</button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
 <div id="status" class="status hidden"></div>
 
 <!-- HOME -->
@@ -210,6 +236,11 @@ body.lg .app{zoom:1.12}
         <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
         <p id="profMsg" class="muted acct-msg"></p>
         <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
+      </div>
+      <div id="howPanel" class="hidden">
+        <div class="section-title">How to play</div>
+        <div id="howBody" class="howto" data-noi18n></div>
+        <button class="alt fit mClose">Close</button>
       </div>
       <div id="settingsPanel" class="hidden">
         <div class="section-title">Settings</div>
@@ -278,11 +309,6 @@ body.lg .app{zoom:1.12}
   </div>
 
   </div></div>
-  <div class="card howto">
-    <button id="howBtn" class="alt big">How to play</button>
-    <div id="howBox" class="hidden" style="margin-top:10px"><div id="howBody" data-noi18n></div>
-    </div>
-  </div>
 </div>
 
 <!-- ROOM -->
@@ -1745,7 +1771,6 @@ $("saveCat").onclick = () => {
   $("saveMsg").textContent = "";
   $("editor").classList.add("hidden");
 };
-$("howBtn").onclick = () => $("howBox").classList.toggle("hidden");
 
 // ---------- shared lists (from other players) ----------
 async function getDb() { return window.claude && await window.claude.use("db"); }
@@ -3125,7 +3150,7 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
-  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel"];
+  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel"];
   const LOCKED = ["welcomePanel", "resetPanel"];
   let accUser = null, selAvatar = "coral", resetToken = "", current = null;
 
@@ -3237,6 +3262,7 @@ renderTiles();
   $a("signinBtn").onclick = () => openMenu("loginPanel");
   $a("profileBtn").onclick = () => openMenu("profilePanel");
   $a("settingsBtn").onclick = () => openMenu("settingsPanel");
+  $a("howBtn").onclick = () => openMenu("howPanel");
 
   $a("wCreate").onclick = () => openMenu("registerPanel");
   $a("wSignin").onclick = () => openMenu("loginPanel");
