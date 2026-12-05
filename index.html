@@ -320,7 +320,7 @@ body.hc .muted{color:#000}
 <div id="room" class="hidden">
   <div id="roleLine" class="roleline hidden"></div>
   <div class="appbar" id="appbar">
-    <div class="stat"><b id="scoreLine">0</b><span>Team</span></div>
+    <div class="stat"><b id="scoreLine">0</b><span>Points</span></div>
     <div class="stat"><b id="wsLine">0</b><span>Words · Skips</span></div>
     <div style="text-align:center"><span class="pill" id="topInfo"></span></div>
     <div class="stat"><b class="timer" id="timer"></b><span>Time</span></div>
@@ -341,6 +341,7 @@ body.hc .muted{color:#000}
       <button class="big" id="startBtn">Start game</button>
       <div style="margin-top:10px"><button class="alt big" id="freeBtn">Free Draw</button></div>
     </div>
+    <div id="guestCtl" class="hidden"><button class="big" id="lobbyReadyBtn">Ready</button></div>
   </div>
 
   <!-- stage: playing, reveal, free draw -->
@@ -1648,7 +1649,7 @@ function pts(v, t) {
   else p = f(v - v * 50 / 100) - 1;
   return Math.max(1, p);
 }
-const valueFor = (e, lang) => Math.round((lang === "en" ? e.ve : e.vp) * 1.5);
+const valueFor = (e, lang) => Math.round(((lang === "en" ? e.ve : e.vp) || e.ve || e.vp || 10) * 1.5);
 const textFor = (e, lang) => lang === "en" ? e.en : lang === "es" ? e.es : e.pt;
 const rand = () => Math.random().toString(36).slice(2, 10);
 const MODE_NAME = { same: "Same Language", mixed: "Mixed Language", free: "Free Draw" };
@@ -1937,6 +1938,7 @@ async function connect() {
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
   R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
+  R.on("lobbyready", d => { if (role === "host" && S && S.phase === "lobby" && playerOf(d.from)) { S.lobbyReady = S.lobbyReady || {}; S.lobbyReady[d.from] = !!d.on; broadcast(); render(); } });
   R.on("ready", d => { if (role === "host" && playerOf(d.from)) castVote("ready", d.from); });
   R.on("skipvote", d => { if (role === "host" && playerOf(d.from)) castVote("skip", d.from); });
   R.on("move", d => { if (role === "host" && playerOf(d.from)) castMove(d.from, d.side); });
@@ -2093,8 +2095,10 @@ $("startBtn").onclick = () => {
   if (S.drawers.length >= S.players.length) { status("Leave at least one player to guess.", true); S.phase = "lobby"; return; }
   if (!S.drawers.includes(S.drawerId)) S.drawerId = S.drawers[0];
   buildQueue();
-  randomPlace();
-  startReady();
+  savedThisRound = false;
+  S.reveal = null; S.ready = {}; S.lobbyReady = {}; S.skipVotes = {};
+  myWordInfo = null;
+  beginGame();
 };
 $("freeBtn").onclick = () => {
   if (role !== "host") return;
@@ -2105,13 +2109,13 @@ $("freeBtn").onclick = () => {
 $("endFreeBtn").onclick = () => {
   if (code === "SOLO") { location.reload(); return; }
   if (role !== "host") return;
-  S.phase = "lobby";
+  S.phase = "lobby"; S.lobbyReady = {};
   applyAutoMode();
   broadcast(); render();
 };
 $("againBtn").onclick = () => {
   if (role !== "host") return;
-  S.phase = "lobby"; S.score = 0; applyAutoMode();
+  S.phase = "lobby"; S.score = 0; S.lobbyReady = {}; applyAutoMode();
   broadcast(); render();
 };
 
@@ -2440,7 +2444,7 @@ function render() {
   $("readyPanel").classList.toggle("hidden", phase !== "ready");
   $("overBox").classList.toggle("hidden", phase !== "over");
   $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal"));
-  $("scoreLine").textContent = phase === "free" ? "–" : String(S.score);
+  $("scoreLine").textContent = phase === "free" ? "–" : String(S.score || 0);
   $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
   $("appbar").classList.toggle("lobbyBar", phase === "lobby");
@@ -2464,7 +2468,8 @@ function render() {
     const drawers = S.drawers || [];
     const left = S.players.filter(p => drawers.includes(p.id));
     const right = S.players.filter(p => !drawers.includes(p.id));
-    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : "") + "</span></div>";
+    const lr = S.lobbyReady || {};
+    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + (p.id !== S.hostId && lr[p.id] ? " ✓" : "") + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : (lr[p.id] ? " · ready" : "")) + "</span></div>";
     const none = "<div class=\"player empty\"><b>Nobody yet</b></div>";
     $("playersBox").className = "lanes";
     $("playersBox").innerHTML =
@@ -2485,7 +2490,9 @@ function render() {
         broadcast(); render();
       };
     });
-    const canStart = S.players.length >= 2 && right.length >= 1 && (S.turnMode === "rotate" ? left.length >= 1 : left.length === 1);
+    const laneOk = S.players.length >= 2 && right.length >= 1 && (S.turnMode === "rotate" ? left.length >= 1 : left.length === 1);
+    const waiting = S.players.filter(p => p.id !== S.hostId && !lr[p.id]);
+    const canStart = laneOk && !waiting.length;
     $("modeLine").textContent = S.players.length > 1
       ? S.players.length + " players · " + MODE_NAME[S.mode] + (S.mode === "mixed" ? " (languages differ)" : "")
       : "";
@@ -2494,10 +2501,13 @@ function render() {
     $("modeDesc").textContent = S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
     $("lobbyText").textContent = isHost
       ? (S.players.length < 2 ? "Share this code with your partner."
-        : canStart ? "Ready when you are."
-        : S.turnMode === "rotate" ? "Put at least one player on the Draws side."
-        : "Put exactly one player on the Draws side to start.")
-      : "Waiting for the host to start…";
+        : !laneOk ? (S.turnMode === "rotate" ? "Put at least one player on the Draws side." : "Put exactly one player on the Draws side to start.")
+        : waiting.length ? "Waiting for " + waiting.map(p => p.name).join(", ") + " to press Ready."
+        : "Everyone is ready. Start when you like.")
+      : (lr[me] ? "You're ready. Waiting for the host to start…" : "Press Ready when you're set.");
+    $("guestCtl").classList.toggle("hidden", isHost);
+    $("lobbyReadyBtn").textContent = lr[me] ? "Ready ✓ (tap to undo)" : "Ready";
+    $("lobbyReadyBtn").classList.toggle("alt", !!lr[me]);
     $("hostCtl").classList.toggle("hidden", !isHost);
     $("startBtn").disabled = !canStart;
     $("lobbyTeam").disabled = !isHost;
@@ -2832,6 +2842,10 @@ function sendGuess() {
   $("guessIn").value = "";
   if (role === "host") doGuess(me, t); else R.emit("guess", { from: me, text: t });
 }
+$("lobbyReadyBtn").onclick = () => {
+  if (role === "host" || !S || S.phase !== "lobby") return;
+  R.emit("lobbyready", { from: me, on: !(S.lobbyReady && S.lobbyReady[me]) });
+};
 $("readyBtn").onclick = () => {
   if (role === "host") castVote("ready", me); else R.emit("ready", { from: me });
 };
