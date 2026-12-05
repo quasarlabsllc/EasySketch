@@ -72,8 +72,10 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lane .player.empty{cursor:default}
 @media (min-width:900px){
   .app{max-width:1180px}
-  .home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 22px;align-items:start}
+  .home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 22px;align-items:stretch}
+  .home-col{display:flex;flex-direction:column}
   .home-col .card:first-child{margin-top:12px}
+  .home-col .lbcard{flex:1}
   .topbar{margin-bottom:0}
 }
 .lb{display:flex;flex-direction:column;gap:2px}
@@ -152,14 +154,14 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
   <div class="card">
     <div class="section-title">Word lists</div>
     <div id="tiles" class="tiles"></div>
-    <button id="newListBtn" class="alt" style="margin-top:10px">+ Create a new word list</button>
-    <button id="browseBtn" class="alt" style="margin-top:8px">Find lists from others</button>
+    <button id="newListBtn" class="alt" style="margin-top:10px;width:100%">+ Create a new word list</button>
+    <button id="browseBtn" class="alt" style="margin-top:8px;width:100%">Find lists from others</button>
     <p class="muted" style="margin:10px 2px 0">General is the ranked list. Tap a list to add or remove it from the game.</p>
   </div>
 
   </div>
   <div class="home-col">
-  <div class="card">
+  <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
     <div id="boardList"></div>
     <button id="boardBtn" class="alt big">Refresh</button>
