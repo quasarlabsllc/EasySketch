@@ -109,10 +109,10 @@ body.wide #stage.placing #cv,body.wide #stage.placing .tools{display:none}
 body.wide #stage.placing{display:block}
 @keyframes up{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-90px);opacity:0}}
 #flash{position:fixed;inset:0;background:#e35d5d;opacity:0;pointer-events:none;z-index:15}
-.flashing{animation:flash .8s}
-@keyframes flash{0%{opacity:.25}100%{opacity:0}}
-.tilt{animation:tilt .8s}
-@keyframes tilt{0%{transform:rotate(0)}25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}100%{transform:rotate(0)}}
+.flashing{animation:flash .9s}
+@keyframes flash{0%{opacity:.5}18%{opacity:.12}34%{opacity:.4}100%{opacity:0}}
+.tilt{animation:tilt .6s}
+@keyframes tilt{0%{transform:translateX(0) rotate(0)}15%{transform:translateX(-8px) rotate(-1.2deg)}35%{transform:translateX(7px) rotate(1deg)}55%{transform:translateX(-5px) rotate(-.6deg)}75%{transform:translateX(3px) rotate(.3deg)}100%{transform:translateX(0) rotate(0)}}
 canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:crosshair;display:block;box-shadow:inset 0 0 0 3px #dbe2f5}
 .tools{background:#fff;border-radius:18px;padding:10px;margin-top:10px;box-shadow:0 5px 0 var(--edge)}
 .toolrow{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -363,7 +363,7 @@ body.hc .muted{color:#000}
     <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><p id="modeDesc" class="muted"></p></div>
     <div class="players" id="playersBox"></div>
     <div class="row" style="margin:10px 0 2px"><label style="margin:0">Team name</label></div>
-    <input type="text" id="lobbyTeam" maxlength="30" placeholder="Team name" title="This is the name shown on the leaderboard">
+    <input type="text" id="lobbyTeam" maxlength="30" placeholder="Team name (optional)" title="This is the name shown on the leaderboard. Leave it empty to use Team + your name.">
     <p id="modeLine" class="muted"></p>
     <p id="lobbyText" class="muted"></p>
     <div id="guestCtl" class="hidden"><button class="big" id="lobbyReadyBtn">Ready</button></div>
@@ -398,7 +398,11 @@ body.hc .muted{color:#000}
           <div class="big-word" id="dWord" data-noi18n>…</div>
           <div class="mid muted" id="dWordOther" data-noi18n></div>
         </div>
-        <button class="alt fit" id="skipBtn">Skip −5</button>
+        <div style="text-align:right;flex:0 0 auto">
+          <div class="muted">Worth now</div>
+          <div class="big-word" id="dWorth">--</div>
+          <button class="alt fit" id="skipBtn" style="margin-top:6px">Skip −5</button>
+        </div>
       </div>
     </div>
 
@@ -455,6 +459,7 @@ body.hc .muted{color:#000}
   <div class="card hidden" id="overBox">
     <div class="section-title" id="overTitle"></div>
     <div id="overText" class="mid"></div>
+    <div id="overWord" class="mid" data-noi18n style="font-weight:800"></div>
     <p class="muted" id="overRanked"></p>
     <div class="row"><button id="againBtn">Lobby</button></div>
   </div>
@@ -1987,7 +1992,7 @@ $("createBtn").onclick = async () => {
     code = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
     if (!await connect()) return;
     S = {
-      hostId: me, players: [{ id: me, name: myName, lang: myLang }], teamName: "Team " + myName,
+      hostId: me, players: [{ id: me, name: myName, lang: myLang }], teamName: "",
       mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], scores: {}, turnMode: "one", drawers: [me],
       drawerId: me, roundLeft: 180, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
       reveal: null, fx: null, ranked: true, notice: null, seq: 0
@@ -2043,6 +2048,7 @@ $("freeMenuBtn").onclick = async () => {
 };
 
 function enterRoom() {
+  if (role === "host") $("status").classList.add("hidden");
   $("setup").classList.add("hidden");
   $("room").classList.remove("hidden");
   if (role === "host") clockLoop = setInterval(updateClocks, 200);
@@ -2383,6 +2389,7 @@ function doSkip(from) {
   const dsc = S.scores[from] || { pts: 0, words: 0 };
   dsc.pts -= 5; S.scores[from] = dsc;
   pushLog(nameOf(from), "(skipped)", "skip", -5);
+  if (H.cur) S.log[S.log.length - 1].w = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es };
   S.fx = { type: "skip", amount: -5, id: ++H.fxId };
   if (S.turnMode === "rotate") S.drawerId = nextDrawer();
   beginWord();
@@ -2393,9 +2400,11 @@ function pushLog(name, text, r, p) {
 }
 function endRound() {
   clearTimeout(H.nextTimer);
+  const wasPlaying = S.phase === "playing";
   S.phase = "over";
   S.roundLeft = 0;
   S.final = { score: S.score, words: S.words, skips: S.skips || 0 };
+  S.lastWord = (H.cur && wasPlaying) ? { en: H.cur.en, pt: H.cur.pt, es: H.cur.es } : null;
   S.saveState = S.ranked ? "saving" : "casual";
   broadcast(); render();
   autoSave().then(() => { if (S && S.phase === "over") { broadcast(); render(); } });
@@ -2416,7 +2425,7 @@ function onState(d) {
   const firstState = !S;
   S = d.S;
   recvAt = Date.now();
-  if (firstState) status("Connected to room " + code + ".");
+  if (firstState) $("status").classList.add("hidden");
   if (S.wordNo !== lastWordNo) {
     lastWordNo = S.wordNo;
     clearCanvas();
@@ -2436,6 +2445,23 @@ function showNotice(text) {
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => el.classList.add("hidden"), 6000);
 }
+let audioCtx = null;
+function skipSound() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const t0 = audioCtx.currentTime;
+    [[330, 0, 0.16], [208, 0.19, 0.3]].forEach(([f, at, len]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sawtooth"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + at);
+      g.gain.exponentialRampToValueAtTime(0.18, t0 + at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + at); o.stop(t0 + at + len + 0.02);
+    });
+  } catch (e) {}
+}
 function playFx(fx) {
   if (fx.type === "gain") {
     document.querySelectorAll(".bigpop").forEach(x => x.remove());
@@ -2449,6 +2475,7 @@ function playFx(fx) {
   const el = $("flash");
   el.classList.remove("flashing"); void el.offsetWidth;
   if (fx.type === "skip") {
+    skipSound();
     el.classList.add("flashing");
     const g = $("stage");
     g.classList.remove("tilt"); void g.offsetWidth; g.classList.add("tilt");
@@ -2477,6 +2504,8 @@ function updateClocks() {
     $("timer").textContent = Math.floor(l / 60) + ":" + String(l % 60).padStart(2, "0");
     if (S.drawerId !== me && S.phase === "playing" && S.wordVals && S.wordVals[myLang] !== undefined)
       $("worth").textContent = pts(S.wordVals[myLang], ageNow());
+    if (S.drawerId === me && S.phase === "playing" && S.wordVals && S.wordVals[myLang] !== undefined)
+      $("dWorth").textContent = pts(S.wordVals[myLang], ageNow());
   } else {
     $("timer").textContent = S.phase === "free" ? "" : fmtClock(ROUND_MS / 1000);
   }
@@ -2586,8 +2615,9 @@ function render() {
   if (phase === "over") {
     $("overTitle").textContent = "Round over!";
     $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
+    $("overWord").textContent = S.lastWord ? ({ en: "The word was: ", pt: "A palavra era: ", es: "La palabra era: " }[uiL()]) + (textFor(S.lastWord, myLang) || S.lastWord.en) : "";
     $("overRanked").textContent = !S.ranked ? "Casual game (custom lists used): not on the leaderboard."
-      : S.saveState === "saved" ? "Saved to the leaderboard as " + (S.teamName || "your team") + "."
+      : S.saveState === "saved" ? "Saved to the leaderboard as " + (S.savedName || "your team") + "."
       : S.saveState === "empty" ? "No words guessed, so nothing was saved to the leaderboard."
       : S.saveState === "error" ? "Couldn't reach the leaderboard to save this game."
       : "Saving to the leaderboard…";
@@ -2656,12 +2686,15 @@ function renderPlace() {
   }
   $("placeMsg").textContent = S.placeWarn || (iDraw ? "Tap + under Guess to switch sides." : "Tap + under Draw to switch sides.");
 }
+const uiL = () => { try { return window.getUILang ? window.getUILang() : "en"; } catch (e) { return "en"; } };
 function renderLog() {
   const rows = (S.log || []).slice().reverse().slice(0, 12).map(x => {
     const tag = x.r === "correct" ? "<span class=\"gain\">✓ +" + x.p + "</span>"
       : x.r === "skip" ? "<span class=\"loss\">skipped −5</span>"
       : x.r === "close" ? "<span style=\"color:#b7791f\">close</span>" : "<span class=\"muted\">✗</span>";
-    return "<div><span data-noi18n>" + esc(x.n) + ": " + esc(x.t) + "</span> " + tag + "</div>";
+    const sw = x.w ? (textFor(x.w, myLang) || x.w.en) : "";
+    const body = x.r === "skip" && sw ? ({ en: "skipped, the word was ", pt: "pulou, a palavra era ", es: "saltó, la palabra era " }[uiL()]) + sw : x.t;
+    return "<div><span data-noi18n>" + esc(x.n) + ": " + esc(body) + "</span> " + tag + "</div>";
   });
   $("logBox").innerHTML = "<div style=\"font-weight:900;margin-bottom:4px\">Guesses</div>" + (rows.join("") || "<div class=\"muted\">None yet</div>");
 }
@@ -2673,7 +2706,7 @@ $("boardMode").onchange = loadBoard;
 $("boardList2").onchange = loadBoard;
 $("lobbyTeam").onchange = () => {
   if (role !== "host" || !S) return;
-  S.teamName = $("lobbyTeam").value.trim().slice(0, 30) || ("Team " + myName);
+  S.teamName = $("lobbyTeam").value.trim().slice(0, 30);
   broadcast();
   render();
 };
@@ -2706,6 +2739,7 @@ async function autoSave() {
   S.saveState = "saving";
   try {
     const team = (S.teamName || ("Team " + myName)).slice(0, 30);
+    S.savedName = team;
     const r = await fetch("/api/scores", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -3109,6 +3143,9 @@ renderTiles();
     ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza."],
     ["Start anyway", "Começar assim mesmo", "Empezar igual"],
     ["Friends", "Amigos", "Amigos"],
+    ["Team name (optional)", "Nome da equipe (opcional)", "Nombre del equipo (opcional)"],
+    ["Worth now", "Vale agora", "Vale ahora"],
+    
     ["Word lists", "Listas de palavras", "Listas de palabras"],
     ["Invite friend", "Convidar amigo", "Invitar amigo"],
     ["Invite friends", "Convidar amigos", "Invitar amigos"],
