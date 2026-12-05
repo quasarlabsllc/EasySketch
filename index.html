@@ -287,7 +287,7 @@ body.rm #bellBtn.ring svg{animation:none}
       <div id="settingsPanel" class="hidden">
         <div class="section-title">Settings</div>
         <label>Language</label>
-        <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option></select>
+        <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option></select>
         <div style="height:10px"></div>
         <label>Display</label>
         <div class="setrow"><input type="checkbox" id="setHC"> High contrast (stronger borders and text)</div>
@@ -1639,10 +1639,583 @@ movie|película
 theater|teatro
 marathon|maratón
 race|carrera`;
+const FR_RAW = `dog|chien
+cat|chat
+sun|soleil
+moon|lune
+fish|poisson
+egg|œuf
+house|maison
+hand|main
+boat|bateau
+spoon|cuillère
+apple|pomme
+hat|chapeau
+bed|lit
+table|table
+cow|vache
+pig|cochon
+pencil|crayon
+cup|tasse
+read|lire
+door|porte
+ship|navire
+star|étoile
+tree|arbre
+pizza|pizza
+chair|chaise
+bread|pain
+key|clé
+book|livre
+sofa|canapé
+shoes|chaussures
+socks|chaussettes
+shirt|chemise
+bag|sac
+cake|gâteau
+milk|lait
+pear|poire
+rice|riz
+soup|soupe
+duck|canard
+frog|grenouille
+swim|nager
+jump|sauter
+laugh|rire
+kiss|embrasser
+orange|orange
+banana|banane
+clock|horloge
+car|voiture
+flower|fleur
+window|fenêtre
+cheese|fromage
+pants|pantalon
+crown|couronne
+dress|robe
+corn|maïs
+grapes|raisins
+coconut|noix de coco
+dance|danser
+sing|chanter
+cry|pleurer
+horse|cheval
+bear|ours
+wash|laver
+tent|tente
+rocket|fusée
+rainbow|arc-en-ciel
+tomato|tomate
+pyramid|pyramide
+glasses|lunettes
+gloves|gants
+jacket|veste
+hamburger|hamburger
+carrot|carotte
+lemon|citron
+cherry|cerise
+lion|lion
+snake|serpent
+zebra|zèbre
+run|courir
+hug|câliner
+cookie|biscuit
+bee|abeille
+ice cream|glace
+snowman|bonhomme de neige
+bank|banque
+strawberry|fraise
+piano|piano
+kite|cerf-volant
+spider|araignée
+monkey|singe
+whale|baleine
+cook|cuisiner
+popcorn|pop-corn
+mushroom|champignon
+wave|saluer
+lamp|lampe
+television|télévision
+sandwich|sandwich
+mountain|montagne
+castle|château
+ladder|échelle
+owl|hibou
+shark|requin
+eagle|aigle
+donut|beignet
+sleep|dormir
+watermelon|pastèque
+umbrella|parapluie
+skateboard|skateboard
+hospital|hôpital
+turtle|tortue
+crab|crabe
+teacher|professeur
+lighthouse|phare
+penguin|pingouin
+pineapple|ananas
+butterfly|papillon
+dolphin|dauphin
+avocado|avocat
+volcano|volcan
+backpack|sac à dos
+balloon|ballon
+mermaid|sirène
+giraffe|girafe
+elephant|éléphant
+octopus|pieuvre
+dragon|dragon
+worker|ouvrier
+kangaroo|kangourou
+dinosaur|dinosaure
+magnet|aimant
+anchor|ancre
+husband|mari
+telescope|télescope
+armadillo|tatou
+traffic light|feu tricolore
+scarecrow|épouvantail
+hourglass|sablier
+parachute|parachute
+ambition|ambition
+sarcasm|sarcasme
+honesty|honnêteté
+justice|justice
+nostalgia|nostalgie
+fingerprint|empreinte digitale
+chameleon|caméléon
+ball|balle
+bus|bus
+train|train
+bike|vélo
+airplane|avion
+heart|cœur
+eye|œil
+nose|nez
+mouth|bouche
+ear|oreille
+foot|pied
+leg|jambe
+arm|bras
+hair|cheveux
+rain|pluie
+cloud|nuage
+snow|neige
+fire|feu
+water|eau
+leaf|feuille
+bird|oiseau
+mouse|souris
+rabbit|lapin
+sheep|mouton
+goat|chèvre
+chicken|poulet
+bone|os
+bottle|bouteille
+knife|couteau
+fork|fourchette
+plate|assiette
+bowl|bol
+bell|cloche
+candle|bougie
+mirror|miroir
+broom|balai
+phone|téléphone
+computer|ordinateur
+camera|appareil photo
+guitar|guitare
+drum|tambour
+flag|drapeau
+sword|épée
+ring|bague
+necklace|collier
+snail|escargot
+ant|fourmi
+worm|ver
+bat|chauve-souris
+wolf|loup
+fox|renard
+deer|cerf
+camel|chameau
+squirrel|écureuil
+hippo|hippopotame
+rhinoceros|rhinocéros
+crocodile|crocodile
+bridge|pont
+school|école
+church|église
+fence|clôture
+pirate|pirate
+robot|robot
+ghost|fantôme
+witch|sorcière
+king|roi
+queen|reine
+princess|princesse
+knight|chevalier
+wizard|magicien
+clown|clown
+doctor|médecin
+farmer|fermier
+firefighter|pompier
+police officer|policier
+astronaut|astronaute
+basketball|basket-ball
+swing|balançoire
+slide|toboggan
+seesaw|bascule
+campfire|feu de camp
+sunflower|tournesol
+cactus|cactus
+palm tree|palmier
+island|île
+beach|plage
+desert|désert
+waterfall|cascade
+river|rivière
+lake|lac
+forest|forêt
+cave|grotte
+lightning|éclair
+tornado|tornade
+snowflake|flocon de neige
+planet|planète
+alien|extraterrestre
+spaceship|vaisseau spatial
+satellite|satellite
+treasure chest|coffre au trésor
+map|carte
+compass|boussole
+flashlight|lampe de poche
+light bulb|ampoule
+scissors|ciseaux
+hammer|marteau
+saw|scie
+paintbrush|pinceau
+microphone|microphone
+suitcase|valise
+ambulance|ambulance
+helicopter|hélicoptère
+submarine|sous-marin
+tractor|tracteur
+truck|camion
+motorcycle|moto
+sailboat|voilier
+bathtub|baignoire
+toothbrush|brosse à dents
+soap|savon
+towel|serviette
+pillow|oreiller
+blanket|couverture
+fireplace|cheminée
+curtain|rideau
+refrigerator|réfrigérateur
+oven|four
+toaster|grille-pain
+teapot|théière
+coffee|café
+pancake|crêpe
+salad|salade
+honey|miel
+butter|beurre
+pepper|poivre
+onion|oignon
+garlic|ail
+potato|pomme de terre
+pumpkin|citrouille
+broccoli|brocoli
+friendship|amitié
+freedom|liberté
+courage|courage
+silence|silence
+jealousy|jalousie
+laziness|paresse
+imagination|imagination
+gravity|gravité
+electricity|électricité
+earthquake|tremblement de terre
+skeleton|squelette
+brain|cerveau
+tooth|dent
+tongue|langue
+beard|barbe
+moustache|moustache
+muscle|muscle
+shadow|ombre
+reflection|reflet
+bubble|bulle
+climb|grimper
+throw|lancer
+paint|peindre
+push|pousser
+whisper|chuchoter
+sneeze|éternuer
+yawn|bâiller
+wink|cligner de l'œil
+snore|ronfler
+tiger|tigre
+leopard|léopard
+cheetah|guépard
+panda|panda
+gorilla|gorille
+parrot|perroquet
+peacock|paon
+swan|cygne
+flamingo|flamant rose
+seal|phoque
+walrus|morse
+jellyfish|méduse
+starfish|étoile de mer
+seahorse|hippocampe
+lobster|homard
+shrimp|crevette
+scorpion|scorpion
+ladybug|coccinelle
+dragonfly|libellule
+caterpillar|chenille
+hedgehog|hérisson
+skunk|mouffette
+raccoon|raton laveur
+beaver|castor
+otter|loutre
+moose|orignal
+donkey|âne
+rooster|coq
+goose|oie
+pigeon|pigeon
+hamster|hamster
+bull|taureau
+llama|lama
+koala|koala
+peach|pêche
+plum|prune
+mango|mangue
+kiwi|kiwi
+blueberry|myrtille
+raspberry|framboise
+cucumber|concombre
+lettuce|laitue
+cabbage|chou
+peas|petits pois
+beans|haricots
+eggplant|aubergine
+sausage|saucisse
+bacon|bacon
+steak|steak
+fried egg|œuf au plat
+hot dog|hot-dog
+french fries|frites
+noodles|nouilles
+spaghetti|spaghetti
+cereal|céréales
+waffle|gaufre
+toast|toast
+jam|confiture
+chocolate|chocolat
+candy|bonbon
+lollipop|sucette
+cupcake|cupcake
+pie|tarte
+juice|jus
+tea|thé
+sugar|sucre
+salt|sel
+olive|olive
+peanut|cacahuète
+walnut|noix
+eat|manger
+drink|boire
+walk|marcher
+fall|tomber
+kick|donner un coup de pied
+sit|s'asseoir
+open|ouvrir
+clap|applaudir
+point|pointer
+carry|porter
+dig|creuser
+fight|se battre
+surf|surfer
+ski|skier
+skate|patiner
+drive|conduire
+blow|souffler
+brush teeth|se brosser les dents
+take a photo|prendre une photo
+talk|parler
+listen|écouter
+think|penser
+hide|cacher
+shout|crier
+tickle|chatouiller
+knit|tricoter
+juggle|jongler
+fishing|pêcher
+fan|ventilateur
+remote control|télécommande
+radio|radio
+headphones|écouteurs
+speaker|haut-parleur
+wallet|portefeuille
+watch|montre
+belt|ceinture
+tie|cravate
+boots|bottes
+sandals|sandales
+scarf|écharpe
+mask|masque
+helmet|casque
+comb|peigne
+perfume|parfum
+lipstick|rouge à lèvres
+needle|aiguille
+button|bouton
+zipper|fermeture éclair
+envelope|enveloppe
+stamp|timbre
+calendar|calendrier
+ruler|règle
+eraser|gomme
+notebook|cahier
+globe|globe terrestre
+trophy|trophée
+medal|médaille
+gift|cadeau
+dice|dé
+playing cards|cartes à jouer
+puzzle|puzzle
+teddy bear|ours en peluche
+doll|poupée
+trampoline|trampoline
+shovel|pelle
+hose|tuyau d'arrosage
+wheelbarrow|brouette
+barrel|tonneau
+rope|corde
+chain|chaîne
+padlock|cadenas
+hill|colline
+valley|vallée
+ocean|océan
+rock|rocher
+sand|sable
+shell|coquillage
+iceberg|iceberg
+galaxy|galaxie
+sunrise|lever de soleil
+sunset|coucher de soleil
+fog|brouillard
+storm|tempête
+wind|vent
+ice|glace
+garden|jardin
+farm|ferme
+city|ville
+skyscraper|gratte-ciel
+tower|tour
+bakery|boulangerie
+library|bibliothèque
+museum|musée
+airport|aéroport
+zoo|zoo
+circus|cirque
+stadium|stade
+playground|aire de jeux
+supermarket|supermarché
+gas station|station-service
+fountain|fontaine
+windmill|moulin à vent
+baby|bébé
+boy|garçon
+girl|fille
+man|homme
+woman|femme
+mother|mère
+father|père
+grandmother|grand-mère
+wife|épouse
+twins|jumeaux
+nurse|infirmière
+dentist|dentiste
+judge|juge
+pilot|pilote
+singer|chanteur
+painter|peintre
+scientist|scientifique
+mechanic|mécanicien
+waiter|serveur
+baker|boulanger
+soldier|soldat
+thief|voleur
+detective|détective
+superhero|super-héros
+angel|ange
+fairy|fée
+vampire|vampire
+Santa Claus|Père Noël
+mummy|momie
+finger|doigt
+thumb|pouce
+knee|genou
+elbow|coude
+shoulder|épaule
+neck|cou
+belly|ventre
+lips|lèvres
+eyebrow|sourcil
+cheek|joue
+chin|menton
+footprint|empreinte de pas
+shorts|short
+skirt|jupe
+sweater|pull
+swimsuit|maillot de bain
+pajamas|pyjama
+uniform|uniforme
+costume|déguisement
+cap|casquette
+happiness|bonheur
+sadness|tristesse
+anger|colère
+fear|peur
+surprise|surprise
+love|amour
+time|temps
+luck|chance
+dream|rêve
+nightmare|cauchemar
+secret|secret
+speed|vitesse
+peace|paix
+war|guerre
+danger|danger
+magic|magie
+echo|écho
+balance|équilibre
+traffic|circulation
+pollution|pollution
+recycling|recyclage
+democracy|démocratie
+energy|énergie
+idea|idée
+birthday|anniversaire
+vacation|vacances
+wedding|mariage
+fireworks|feux d'artifice
+parade|défilé
+picnic|pique-nique
+party|fête
+concert|concert
+movie|film
+theater|théâtre
+marathon|marathon
+race|course`;
+const FR = Object.fromEntries(FR_RAW.trim().split("\n").map(l => l.split("|")));
 const ES = Object.fromEntries(ES_RAW.trim().split("\n").map(l => l.split("|")));
 const WORDS = RAW.trim().split("\n").map(l => {
   const p = l.split("|");
-  return { en: p[0], pt: p[1], es: ES[p[0]] || p[0], ve: +p[2], vp: +p[3] };
+  return { en: p[0], pt: p[1], es: ES[p[0]] || p[0], fr: FR[p[0]] || p[0], ve: +p[2], vp: +p[3] };
 });
 const LIST_DEFS = [
   { key: "general", name: "General" },
@@ -1690,16 +2263,18 @@ function pts(v, t) {
   return Math.max(1, p);
 }
 const valueFor = (e, lang) => Math.round(((lang === "en" ? e.ve : e.vp) || e.ve || e.vp || 10) * 1.5);
-const textFor = (e, lang) => lang === "en" ? e.en : lang === "es" ? e.es : e.pt;
+const textFor = (e, lang) => lang === "en" ? e.en : lang === "es" ? e.es : lang === "fr" ? e.fr : e.pt;
 const rand = () => Math.random().toString(36).slice(2, 10);
 const MODE_NAME = { same: "Same Language", mixed: "Mixed Language", free: "Free Draw" };
-const LANG_NAME = { en: "English", pt: "Português", es: "Español" };
+const LANG_NAME = { en: "English", pt: "Português", es: "Español", fr: "Français" };
+const LANGS = ["en", "pt", "es", "fr"];
 
 // ---------- word lists ----------
 const KEY = "easySketchCustomV2";
 let custom = [];
 try { custom = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { custom = []; }
 custom.forEach(c => c.words.forEach(w => { if (w.es === undefined) { const m = WORDS.find(x => fold(x.en) === fold(w.en)); w.es = m ? m.es : ""; } }));
+custom.forEach(c => c.words.forEach(w => { if (w.fr === undefined) { const m = WORDS.find(x => fold(x.en) === fold(w.en)); w.fr = m ? m.fr : ""; } }));
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(custom)); } catch (e) {} }
 let picked = new Set();
 // Standard lists ship with the game. Add entries here as they are made: {name, words:[{en,pt,ve,vp}]}
@@ -1708,18 +2283,18 @@ const STANDARD = [];
 function lookup(q) {
   const f = fold(q);
   if (!f) return null;
-  return WORDS.find(w => fold(w.en) === f || fold(w.pt) === f || fold(w.es) === f) || null;
+  return WORDS.find(w => fold(w.en) === f || fold(w.pt) === f || fold(w.es) === f || fold(w.fr) === f) || null;
 }
-// Format: "dog" (looked up), or "dog = cachorro = perro" (Portuguese, then Spanish)
+// Format: "dog" (looked up), or "dog = cachorro = perro = chien" (Portuguese, Spanish, French)
 function parseCustom(text) {
   return text.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
     const parts = l.split("=").map(s => s.trim());
-    let en, pt, es;
-    if (parts.length > 1) { en = parts[0]; pt = parts[1]; es = parts[2] || ""; }
-    else { const m = lookup(l); en = m ? m.en : l; pt = m ? m.pt : ""; es = m ? m.es : ""; }
+    let en, pt, es, fr;
+    if (parts.length > 1) { en = parts[0]; pt = parts[1]; es = parts[2] || ""; fr = parts[3] || ""; }
+    else { const m = lookup(l); en = m ? m.en : l; pt = m ? m.pt : ""; es = m ? m.es : ""; fr = m ? m.fr : ""; }
     const m2 = WORDS.find(w => fold(w.en) === fold(en));
-    if (m2) { pt = pt || m2.pt; es = es || m2.es; }
-    return { en, pt, es, ve: m2 ? m2.ve : 15, vp: m2 ? m2.vp : 15 };
+    if (m2) { pt = pt || m2.pt; es = es || m2.es; fr = fr || m2.fr; }
+    return { en, pt, es, fr, ve: m2 ? m2.ve : 15, vp: m2 ? m2.vp : 15 };
   }).filter(w => w.en);
 }
 function suggest(q) {
@@ -2083,7 +2658,7 @@ function applyAutoMode() {
   }
 }
 function onHello(d) {
-  const lang = ["en", "pt", "es"].includes(d.lang) ? d.lang : "en";
+  const lang = LANGS.includes(d.lang) ? d.lang : "en";
   const name = String(d.name || "Partner").slice(0, 20);
   H.seen = H.seen || {};
   H.seen[d.from] = Date.now();
@@ -2310,7 +2885,7 @@ function beginWord() {
   S.reveal = null;
   S.phase = "playing";
   S.wordNo++;
-  H.drawerMsg = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, dl: langOf(S.drawerId), langs, mode: S.mode };
+  H.drawerMsg = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr, dl: langOf(S.drawerId), langs, mode: S.mode };
   if (S.drawerId === me) { myWordInfo = H.drawerMsg; }
   else { R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg)); }
   clearCanvas();
@@ -2400,7 +2975,7 @@ function doSkip(from) {
   const dsc = S.scores[from] || { pts: 0, words: 0 };
   dsc.pts -= 5; S.scores[from] = dsc;
   pushLog(nameOf(from), "(skipped)", "skip", -5);
-  if (H.cur) S.log[S.log.length - 1].w = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es };
+  if (H.cur) S.log[S.log.length - 1].w = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr };
   S.fx = { type: "skip", amount: -5, id: ++H.fxId };
   if (S.turnMode === "rotate") S.drawerId = nextDrawer();
   beginWord();
@@ -2415,7 +2990,7 @@ function endRound() {
   S.phase = "over";
   S.roundLeft = 0;
   S.final = { score: S.score, words: S.words, skips: S.skips || 0 };
-  S.lastWord = (H.cur && wasPlaying) ? { en: H.cur.en, pt: H.cur.pt, es: H.cur.es } : null;
+  S.lastWord = (H.cur && wasPlaying) ? { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr } : null;
   S.saveState = S.ranked ? "saving" : "casual";
   broadcast(); render();
   autoSave().then(() => { if (S && S.phase === "over") { broadcast(); render(); } });
@@ -2447,7 +3022,7 @@ function onState(d) {
   if (S.notice && S.notice.id !== lastNoticeId) { lastNoticeId = S.notice.id; showNotice(S.notice.text); }
   render();
 }
-function onWord(d) { myWordInfo = { en: d.en, pt: d.pt, es: d.es, dl: d.dl, langs: d.langs, mode: d.mode }; render(); }
+function onWord(d) { myWordInfo = { en: d.en, pt: d.pt, es: d.es, fr: d.fr, dl: d.dl, langs: d.langs, mode: d.mode }; render(); }
 
 let noticeTimer = null;
 function showNotice(text) {
@@ -2627,7 +3202,7 @@ function render() {
   if (phase === "over") {
     $("overTitle").textContent = "Round over!";
     $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
-    $("overWord").textContent = S.lastWord ? ({ en: "The word was: ", pt: "A palavra era: ", es: "La palabra era: " }[uiL()]) + (textFor(S.lastWord, myLang) || S.lastWord.en) : "";
+    $("overWord").textContent = S.lastWord ? ({ en: "The word was: ", pt: "A palavra era: ", es: "La palabra era: ", fr: "Le mot était : " }[uiL()]) + (textFor(S.lastWord, myLang) || S.lastWord.en) : "";
     $("overRanked").textContent = !S.ranked ? "Casual game (custom lists used): not on the leaderboard."
       : S.saveState === "saved" ? "Saved to the leaderboard as " + (S.savedName || "your team") + "."
       : S.saveState === "empty" ? "No words guessed, so nothing was saved to the leaderboard."
@@ -2648,7 +3223,7 @@ function render() {
   }
   if (isDrawer) {
     const w = myWordInfo;
-    const pick = (x, l) => (l === "en" ? x.en : l === "es" ? x.es : x.pt) || "";
+    const pick = (x, l) => textFor(x, l) || "";
     $("dWord").textContent = w ? (pick(w, w.dl) || "…") : "…";
     const others = w && w.mode === "mixed" ? w.langs.filter(l => l !== w.dl) : [];
     $("dWordOther").textContent = w ? others.map(l => pick(w, l)).filter(Boolean).join(" · ") : "";
@@ -2705,7 +3280,7 @@ function renderLog() {
       : x.r === "skip" ? "<span class=\"loss\">skipped −5</span>"
       : x.r === "close" ? "<span style=\"color:#b7791f\">close</span>" : "<span class=\"muted\">✗</span>";
     const sw = x.w ? (textFor(x.w, myLang) || x.w.en) : "";
-    const body = x.r === "skip" && sw ? ({ en: "skipped, the word was ", pt: "pulou, a palavra era ", es: "saltó, la palabra era " }[uiL()]) + sw : x.t;
+    const body = x.r === "skip" && sw ? ({ en: "skipped, the word was ", pt: "pulou, a palavra era ", es: "saltó, la palabra era ", fr: "passé, le mot était " }[uiL()]) + sw : x.t;
     return "<div><span data-noi18n>" + esc(x.n) + ": " + esc(body) + "</span> " + tag + "</div>";
   });
   $("logBox").innerHTML = "<div style=\"font-weight:900;margin-bottom:4px\">Guesses</div>" + (rows.join("") || "<div class=\"muted\">None yet</div>");
@@ -2999,246 +3574,253 @@ renderTiles();
   const HOW = {
     en: '<p><b>Same Language:</b> everyone plays in one language. <b>Mixed Language:</b> the drawer sees the word in their language with the translations, and each guesser sees blanks in their own language. <b>Free Draw:</b> doodle with no timer and no points.</p><p><b>Players:</b> up to 24. In the lobby, choose <b>One artist</b> for the whole round, or <b>Pass the pen</b>, where the drawer changes after every word, whether it was guessed or skipped.</p><p><b>Round:</b> 3 minutes. Each word has its own clock, which starts when the word appears. Players share one team score.</p><p><b>Points:</b> each word has a base value from 15 to 45. For the first 10 seconds it\'s worth full value. From 11 to 60 seconds it drops in a straight line to half value, rounded to the nearest whole point. After 60 seconds it drops by one more point. Points use the guesser\'s language.</p><p><b>Wrong guesses</b> are free. A guess one letter off (or a swapped pair of letters) shows "close". <b>Skipping</b> a word costs 5 points.</p><p><b>Hints:</b> after 10 seconds, letters appear automatically. Short words get fewer hints, and the last two letters never appear.</p><p><b>Accents are not needed.</b> Typing "sao" counts as "são".</p>',
     pt: '<p><b>Mesmo Idioma:</b> todos jogam no mesmo idioma. <b>Idiomas Mistos:</b> quem desenha vê a palavra no seu idioma com as traduções, e cada adivinhador vê espaços em branco no seu próprio idioma. <b>Desenho livre:</b> desenhe à vontade, sem tempo e sem pontos.</p><p><b>Jogadores:</b> até 24. Na sala de espera, escolha <b>Um artista</b> para a rodada inteira, ou <b>Passe o lápis</b>, em que o desenhista muda a cada palavra, seja ela acertada ou pulada.</p><p><b>Rodada:</b> 3 minutos. Cada palavra tem seu próprio relógio, que começa quando a palavra aparece. Os jogadores compartilham uma pontuação de equipe.</p><p><b>Pontos:</b> cada palavra tem um valor base de 15 a 45. Nos primeiros 10 segundos vale o valor total. De 11 a 60 segundos cai em linha reta até a metade do valor, arredondado para o ponto inteiro mais próximo. Depois de 60 segundos cai mais um ponto. Os pontos usam o idioma de quem adivinha.</p><p><b>Palpites errados</b> são grátis. Um palpite com uma letra errada (ou duas letras trocadas) mostra "quase". <b>Pular</b> uma palavra custa 5 pontos.</p><p><b>Dicas:</b> depois de 10 segundos, letras aparecem automaticamente. Palavras curtas têm menos dicas, e as duas últimas letras nunca aparecem.</p><p><b>Acentos não são necessários.</b> Digitar "sao" vale como "são".</p>',
+    fr: '<p><b>Même langue :</b> tout le monde joue dans la même langue. <b>Langues mixtes :</b> le dessinateur voit le mot dans sa langue avec les traductions, et chaque devineur voit des tirets dans sa propre langue. <b>Dessin libre :</b> dessinez sans chrono et sans points.</p><p><b>Joueurs :</b> jusqu\'à 24. Dans le salon, choisissez <b>Un artiste</b> pour toute la manche, ou <b>Passe le crayon</b>, où le dessinateur change après chaque mot, qu\'il ait été trouvé ou passé.</p><p><b>Manche :</b> 3 minutes. Chaque mot a son propre chrono, qui démarre quand le mot apparaît. Les joueurs partagent un score d\'équipe.</p><p><b>Points :</b> chaque mot a une valeur de base de 15 à 45. Pendant les 10 premières secondes, il vaut sa pleine valeur. De 11 à 60 secondes, il baisse en ligne droite jusqu\'à la moitié de sa valeur, arrondie au point entier le plus proche. Après 60 secondes, il baisse encore d\'un point. Les points suivent la langue du devineur.</p><p><b>Les mauvaises réponses</b> sont gratuites. Une réponse à une lettre près (ou avec deux lettres inversées) affiche « presque ». <b>Passer</b> un mot coûte 5 points.</p><p><b>Indices :</b> après 10 secondes, des lettres apparaissent automatiquement. Les mots courts ont moins d\'indices, et les deux dernières lettres n\'apparaissent jamais.</p><p><b>Pas besoin d\'accents.</b> Taper « ete » compte comme « été ».</p>',
     es: '<p><b>Mismo Idioma:</b> todos juegan en un solo idioma. <b>Idiomas Mixtos:</b> quien dibuja ve la palabra en su idioma con las traducciones, y cada adivinador ve espacios en blanco en su propio idioma. <b>Dibujo libre:</b> dibuja sin tiempo y sin puntos.</p><p><b>Jugadores:</b> hasta 24. En la sala de espera, elige <b>Un artista</b> para toda la ronda, o <b>Pasa el lápiz</b>, donde el dibujante cambia después de cada palabra, ya sea acertada o saltada.</p><p><b>Ronda:</b> 3 minutos. Cada palabra tiene su propio reloj, que empieza cuando aparece la palabra. Los jugadores comparten un puntaje de equipo.</p><p><b>Puntos:</b> cada palabra tiene un valor base de 15 a 45. Durante los primeros 10 segundos vale el valor completo. De 11 a 60 segundos baja en línea recta hasta la mitad, redondeado al punto entero más cercano. Después de 60 segundos baja un punto más. Los puntos usan el idioma de quien adivina.</p><p><b>Las respuestas incorrectas</b> son gratis. Una respuesta con una letra de diferencia (o dos letras intercambiadas) muestra "casi". <b>Saltar</b> una palabra cuesta 5 puntos.</p><p><b>Pistas:</b> después de 10 segundos aparecen letras automáticamente. Las palabras cortas tienen menos pistas, y las dos últimas letras nunca aparecen.</p><p><b>No hacen falta acentos.</b> Escribir "sao" cuenta como "são".</p>'
   };
   const HELP = {
     en: 'English words, one per line. Translations fill in as you type. To set your own, write <i>dog = cachorro</i>.',
     pt: 'Palavras em inglês, uma por linha. As traduções aparecem enquanto você digita. Para definir as suas, escreva <i>dog = cachorro</i>.',
+    fr: 'Mots anglais, un par ligne. Les traductions se remplissent pendant la frappe. Pour définir les vôtres, écrivez <i>dog = cachorro = perro = chien</i>.',
     es: 'Palabras en inglés, una por línea. Las traducciones aparecen mientras escribes. Para poner las tuyas, escribe <i>dog = cachorro</i>.'
   };
   // [English, Portuguese, Spanish]. {#x} is a number, {x} is any text.
   const T = [
-    ["Sign in", "Fazer login", "Iniciar sesión"],
-    ["Settings", "Configurações", "Ajustes"],
-    ["Welcome to Easy Sketch", "Bem-vindo ao Easy Sketch", "Bienvenido a Easy Sketch"],
-    ["Draw and guess words with a partner. Create an account to keep your name, avatar and settings, or jump in as a guest.", "Desenhe e adivinhe palavras com um parceiro. Crie uma conta para guardar seu nome, avatar e configurações, ou entre como convidado.", "Dibuja y adivina palabras con tu pareja. Crea una cuenta para guardar tu nombre, avatar y ajustes, o entra como invitado."],
-    ["Create account", "Criar conta", "Crear cuenta"],
-    ["Play as guest", "Jogar como convidado", "Jugar como invitado"],
-    ["Display name (up to 20)", "Nome de exibição (até 20)", "Nombre visible (hasta 20)"],
-    ["Email", "E-mail", "Correo electrónico"],
-    ["Password (8+ characters)", "Senha (8+ caracteres)", "Contraseña (8+ caracteres)"],
-    ["Back", "Voltar", "Atrás"],
-    ["Password", "Senha", "Contraseña"],
-    ["Forgot password?", "Esqueceu a senha?", "¿Olvidaste tu contraseña?"],
-    ["Reset password", "Redefinir senha", "Restablecer contraseña"],
-    ["Enter your email and we'll send a link to choose a new password.", "Digite seu e-mail e enviaremos um link para escolher uma nova senha.", "Escribe tu correo y te enviaremos un enlace para elegir una nueva contraseña."],
-    ["Send reset link", "Enviar link de redefinição", "Enviar enlace de restablecimiento"],
-    ["Back to sign in", "Voltar para o login", "Volver a iniciar sesión"],
-    ["New password", "Nova senha", "Nueva contraseña"],
-    ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)"],
-    ["Set new password", "Definir nova senha", "Establecer nueva contraseña"],
-    ["Your profile", "Seu perfil", "Tu perfil"],
-    ["Avatar", "Avatar", "Avatar"],
-    ["Display name", "Nome de exibição", "Nombre visible"],
-    ["Save profile", "Salvar perfil", "Guardar perfil"],
-    ["Log out", "Sair da conta", "Cerrar sesión"],
-    ["Close", "Fechar", "Cerrar"],
-    ["Display", "Tela", "Pantalla"],
-    ["Language", "Idioma", "Idioma"],
-    ["High contrast (stronger borders and text)", "Alto contraste (bordas e texto mais fortes)", "Alto contraste (bordes y texto más fuertes)"],
-    ["Reduce motion (no animations)", "Reduzir movimento (sem animações)", "Reducir movimiento (sin animaciones)"],
-    ["Larger text", "Texto maior", "Texto más grande"],
-    ["Saved on this device.", "Salvo neste dispositivo.", "Guardado en este dispositivo."],
-    ["Saved on this device. Sign in to keep these on your account.", "Salvo neste dispositivo. Faça login para manter isto na sua conta.", "Guardado en este dispositivo. Inicia sesión para conservarlo en tu cuenta."],
-    ["Saved to your account.", "Salvo na sua conta.", "Guardado en tu cuenta."],
-    ["Signed in as {x}.", "Conectado como {x}.", "Sesión iniciada como {x}."],
-    ["Your name", "Seu nome", "Tu nombre"],
-    ["Play with a partner", "Jogue com um parceiro", "Juega con tu pareja"],
-    ["Create room", "Criar sala", "Crear sala"],
-    ["Room code", "Código da sala", "Código de la sala"],
-    ["Join", "Entrar", "Unirse"],
-    ["Free Draw (solo)", "Desenho livre (solo)", "Dibujo libre (solo)"],
-    ["Up to 24 players. If you use different languages, the game switches to Mixed Language automatically.", "Até 24 jogadores. Se vocês usarem idiomas diferentes, o jogo muda para Idiomas Mistos automaticamente.", "Hasta 24 jugadores. Si usan idiomas diferentes, el juego cambia a Idiomas Mixtos automáticamente."],
-    ["Word lists", "Listas de palavras", "Listas de palabras"],
-    ["+ Create a new word list", "+ Criar uma nova lista de palavras", "+ Crear una nueva lista de palabras"],
-    ["Find lists from others", "Encontrar listas de outros", "Buscar listas de otros"],
-    ["Pick one ranked list. Custom lists are casual and don't count for the leaderboard.", "Escolha uma lista ranqueada. Listas personalizadas são casuais e não contam para o ranking.", "Elige una lista clasificatoria. Las listas personalizadas son casuales y no cuentan para la clasificación."],
-    ["ranked", "ranqueada", "clasificatoria"],
-    ["Leaderboard", "Ranking", "Clasificación"],
-    ["Leaderboard mode", "Modo do ranking", "Modo de la clasificación"],
-    ["Leaderboard word list", "Lista de palavras do ranking", "Lista de palabras de la clasificación"],
-    ["One artist", "Um artista", "Un artista"],
-    ["Pass the pen", "Passe o lápis", "Pasa el lápiz"],
-    ["General", "Geral", "General"],
-    ["Animals", "Animais", "Animales"],
-    ["Food and drink", "Comidas e bebidas", "Comida y bebida"],
-    ["Actions", "Ações", "Acciones"],
-    ["New word list", "Nova lista de palavras", "Nueva lista de palabras"],
-    ["List name, e.g. Kitchen", "Nome da lista, ex.: Cozinha", "Nombre de la lista, p. ej.: Cocina"],
-    ["Share this list so others can find it", "Compartilhar esta lista para que outros a encontrem", "Compartir esta lista para que otros la encuentren"],
-    ["Save list", "Salvar lista", "Guardar lista"],
-    ["Cancel", "Cancelar", "Cancelar"],
-    ["Lists from others", "Listas de outros", "Listas de otros"],
-    ["How to play", "Como jogar", "Cómo jugar"],
-    ["Team", "Equipe", "Equipo"],
-    ["Points", "Pontos", "Puntos"],
-    ["Words", "Palavras", "Palabras"],
-    ["Skips", "Pulos", "Saltos"],
-    ["Words · Skips", "Palavras · Pulos", "Palabras · Saltos"],
-    ["Time", "Tempo", "Tiempo"],
-    ["Leave", "Sair da sala", "Salir"],
-    ["Mode", "Modo", "Modo"],
-    ["Team name", "Nome da equipe", "Nombre del equipo"],
-    ["This is the name shown on the leaderboard", "Este é o nome exibido no ranking", "Este es el nombre que se muestra en la clasificación"],
-    ["Start game", "Começar jogo", "Empezar juego"],
-    ["Free Draw", "Desenho livre", "Dibujo libre"],
-    ["Ready", "Pronto", "Listo"],
-    ["Ready ✓", "Pronto ✓", "Listo ✓"],
-    ["Skip", "Pular", "Saltar"],
-    ["Draw this", "Desenhe isto", "Dibuja esto"],
-    ["Skip −5", "Pular −5", "Saltar −5"],
-    ["Guess in", "Adivinhe em", "Adivina en"],
-    ["Worth now", "Vale agora", "Vale ahora"],
-    ["Type your guess", "Digite seu palpite", "Escribe tu respuesta"],
-    ["Guess", "Adivinhar", "Adivinar"],
-    ["Hold Shift and drag for a straight line", "Segure Shift e arraste para fazer uma linha reta", "Mantén Shift y arrastra para hacer una línea recta"],
-    ["Tiny", "Mínimo", "Mínimo"],
-    ["Small", "Pequeno", "Pequeño"],
-    ["Medium", "Médio", "Mediano"],
-    ["Large", "Grande", "Grande"],
-    ["Undo", "Desfazer", "Deshacer"],
-    ["Redo", "Refazer", "Rehacer"],
-    ["Color picker: tap a color on the drawing", "Conta-gotas: toque numa cor do desenho", "Gotero: toca un color del dibujo"],
-    ["Eraser", "Borracha", "Borrador"],
-    ["Clear", "Limpar", "Borrar"],
-    ["Lobby", "Sala de espera", "Sala de espera"],
-    ["Menu", "Menu", "Menú"],
-    ["Custom", "Personalizada", "Personalizada"],
-    ["Save", "Salvar", "Guardar"],
-    ["Same Language", "Mesmo Idioma", "Mismo Idioma"],
-    ["Mixed Language", "Idiomas Mistos", "Idiomas Mixtos"],
-    ["Delete list", "Excluir lista", "Eliminar lista"],
-    ["Give the list a name.", "Dê um nome à lista.", "Ponle un nombre a la lista."],
-    ["Add at least 3 words.", "Adicione pelo menos 3 palavras.", "Añade al menos 3 palabras."],
-    ["Couldn't share the list here: the database isn't available in this view.", "Não foi possível compartilhar a lista aqui: o banco de dados não está disponível nesta tela.", "No se pudo compartir la lista aquí: la base de datos no está disponible en esta vista."],
-    ["Couldn't share the list: {x}", "Não foi possível compartilhar a lista: {x}", "No se pudo compartir la lista: {x}"],
-    ["Loading…", "Carregando…", "Cargando…"],
-    ["No shared lists yet. Create a list and tick Share so others can find it.", "Ainda não há listas compartilhadas. Crie uma lista e marque Compartilhar para que outros a encontrem.", "Aún no hay listas compartidas. Crea una lista y marca Compartir para que otros la encuentren."],
-    ["{#n} words · by {x}", "{#n} palavras · por {x}", "{#n} palabras · por {x}"],
-    ["{#n} words", "{#n} palavras", "{#n} palabras"],
-    ["Add", "Adicionar", "Añadir"],
-    ["Added", "Adicionada", "Añadida"],
-    ["Lists from others aren't available in this view.", "Listas de outros não estão disponíveis nesta tela.", "Las listas de otros no están disponibles en esta vista."],
-    ["Connection to the game server dropped. Retrying…", "A conexão com o servidor do jogo caiu. Tentando de novo…", "Se perdió la conexión con el servidor del juego. Reintentando…"],
-    ["Connecting to the room…", "Conectando à sala…", "Conectando a la sala…"],
-    ["Close! Check your spelling.", "Quase! Confira a ortografia.", "¡Casi! Revisa la ortografía."],
-    ["Not quite, try again!", "Ainda não, tente de novo!", "Todavía no, ¡inténtalo de nuevo!"],
-    ["Room {x} is open. Share the code with your partner.", "A sala {x} está aberta. Compartilhe o código com seu parceiro.", "La sala {x} está abierta. Comparte el código con tu pareja."],
-    ["Couldn't create the room: {x}", "Não foi possível criar a sala: {x}", "No se pudo crear la sala: {x}"],
-    ["Type the room code your partner gave you.", "Digite o código da sala que seu parceiro passou.", "Escribe el código de la sala que te dio tu pareja."],
-    ["Joining room {x}…", "Entrando na sala {x}…", "Entrando a la sala {x}…"],
-    ["Couldn't join: {x}", "Não foi possível entrar: {x}", "No se pudo entrar: {x}"],
-    ["Couldn't start Free Draw: {x}", "Não foi possível iniciar o Desenho livre: {x}", "No se pudo iniciar el Dibujo libre: {x}"],
-    ["Languages differ, so this game switched to Mixed Language.", "Os idiomas são diferentes, então o jogo mudou para Idiomas Mistos.", "Los idiomas son diferentes, así que el juego cambió a Idiomas Mixtos."],
-    ["Everyone chose the same language: Same Language.", "Todos escolheram o mesmo idioma: Mesmo Idioma.", "Todos eligieron el mismo idioma: Mismo Idioma."],
-    ["Your partner needs to join before you start.", "Seu parceiro precisa entrar antes de você começar.", "Tu pareja tiene que unirse antes de empezar."],
-    ["Not enough words for these languages. Add words or pick different languages.", "Não há palavras suficientes para estes idiomas. Adicione palavras ou escolha outros idiomas.", "No hay suficientes palabras para estos idiomas. Añade palabras o elige otros idiomas."],
-    ["Leave at least one player to guess.", "Deixe pelo menos um jogador para adivinhar.", "Deja al menos un jugador para adivinar."],
-    ["Players will be placed at random in 5 seconds.", "Os jogadores serão posicionados aleatoriamente em 5 segundos.", "Los jugadores se colocarán al azar en 5 segundos."],
-    ["Connected to room {x}.", "Conectado à sala {x}.", "Conectado a la sala {x}."],
-    ["✏️ You are the DRAWER", "✏️ Você é o DESENHISTA", "✏️ Eres el DIBUJANTE"],
-    ["🔍 You are a GUESSER", "🔍 Você é um ADIVINHADOR", "🔍 Eres un ADIVINADOR"],
-    ["{#a} of {#b} ready · {#s}s to ready · {#v} voting skip", "{#a} de {#b} prontos · {#s}s para ficar pronto · {#v} votando para pular", "{#a} de {#b} listos · {#s}s para estar listo · {#v} votando saltar"],
-    ["{#a} of {#b} ready · {#v} voting skip", "{#a} de {#b} prontos · {#v} votando para pular", "{#a} de {#b} listos · {#v} votando saltar"],
-    ["{x} · host", "{x} · anfitrião", "{x} · anfitrión"],
-    ["Nobody yet", "Ninguém ainda", "Nadie todavía"],
-    ["Draws", "Desenha", "Dibuja"],
-    ["Draw", "Desenhar", "Dibujar"],
-    ["Guessers", "Adivinhadores", "Adivinadores"],
-    ["{#n} players · Same Language", "{#n} jogadores · Mesmo Idioma", "{#n} jugadores · Mismo Idioma"],
-    ["{#n} players · Mixed Language (languages differ)", "{#n} jogadores · Idiomas Mistos (idiomas diferentes)", "{#n} jugadores · Idiomas Mixtos (idiomas diferentes)"],
-    ["{#n} players · Mixed Language", "{#n} jogadores · Idiomas Mistos", "{#n} jugadores · Idiomas Mixtos"],
-    ["The drawer changes after every word.", "O desenhista muda a cada palavra.", "El dibujante cambia después de cada palabra."],
-    ["One person draws for the whole round.", "Uma pessoa desenha a rodada inteira.", "Una persona dibuja toda la ronda."],
-    ["Share this code with your partner.", "Compartilhe este código com seu parceiro.", "Comparte este código con tu pareja."],
-    ["Ready when you are.", "Pronto quando você estiver.", "Listo cuando quieras."],
-    ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza."],
-    ["Start anyway", "Começar assim mesmo", "Empezar igual"],
-    ["Friends", "Amigos", "Amigos"],
-    ["Notifications", "Notificações", "Notificaciones"],
-    ["No notifications.", "Nenhuma notificação.", "No hay notificaciones."],
-    ["Team name (optional)", "Nome da equipe (opcional)", "Nombre del equipo (opcional)"],
-    ["Worth now", "Vale agora", "Vale ahora"],
+    ["Sign in", "Fazer login", "Iniciar sesión", "Se connecter"],
+    ["Settings", "Configurações", "Ajustes", "Paramètres"],
+    ["Welcome to Easy Sketch", "Bem-vindo ao Easy Sketch", "Bienvenido a Easy Sketch", "Bienvenue sur Easy Sketch"],
+    ["Draw and guess words with a partner. Create an account to keep your name, avatar and settings, or jump in as a guest.", "Desenhe e adivinhe palavras com um parceiro. Crie uma conta para guardar seu nome, avatar e configurações, ou entre como convidado.", "Dibuja y adivina palabras con tu pareja. Crea una cuenta para guardar tu nombre, avatar y ajustes, o entra como invitado.", "Dessinez et devinez des mots avec un partenaire. Créez un compte pour garder votre nom, votre avatar et vos paramètres, ou jouez en invité."],
+    ["Create account", "Criar conta", "Crear cuenta", "Créer un compte"],
+    ["Play as guest", "Jogar como convidado", "Jugar como invitado", "Jouer en invité"],
+    ["Display name (up to 20)", "Nome de exibição (até 20)", "Nombre visible (hasta 20)", "Nom d'affichage (20 max.)"],
+    ["Email", "E-mail", "Correo electrónico", "E-mail"],
+    ["Password (8+ characters)", "Senha (8+ caracteres)", "Contraseña (8+ caracteres)", "Mot de passe (8 caractères min.)"],
+    ["Back", "Voltar", "Atrás", "Retour"],
+    ["Password", "Senha", "Contraseña", "Mot de passe"],
+    ["Forgot password?", "Esqueceu a senha?", "¿Olvidaste tu contraseña?", "Mot de passe oublié ?"],
+    ["Reset password", "Redefinir senha", "Restablecer contraseña", "Réinitialiser le mot de passe"],
+    ["Enter your email and we'll send a link to choose a new password.", "Digite seu e-mail e enviaremos um link para escolher uma nova senha.", "Escribe tu correo y te enviaremos un enlace para elegir una nueva contraseña.", "Entrez votre e-mail et nous vous enverrons un lien pour choisir un nouveau mot de passe."],
+    ["Send reset link", "Enviar link de redefinição", "Enviar enlace de restablecimiento", "Envoyer le lien"],
+    ["Back to sign in", "Voltar para o login", "Volver a iniciar sesión", "Retour à la connexion"],
+    ["New password", "Nova senha", "Nueva contraseña", "Nouveau mot de passe"],
+    ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
+    ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
+    ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Avatar", "Avatar", "Avatar", "Avatar"],
+    ["Display name", "Nome de exibição", "Nombre visible", "Nom d'affichage"],
+    ["Save profile", "Salvar perfil", "Guardar perfil", "Enregistrer le profil"],
+    ["Log out", "Sair da conta", "Cerrar sesión", "Se déconnecter"],
+    ["Close", "Fechar", "Cerrar", "Fermer"],
+    ["Display", "Tela", "Pantalla", "Affichage"],
+    ["Language", "Idioma", "Idioma", "Langue"],
+    ["High contrast (stronger borders and text)", "Alto contraste (bordas e texto mais fortes)", "Alto contraste (bordes y texto más fuertes)", "Contraste élevé (bordures et texte renforcés)"],
+    ["Reduce motion (no animations)", "Reduzir movimento (sem animações)", "Reducir movimiento (sin animaciones)", "Réduire les animations"],
+    ["Larger text", "Texto maior", "Texto más grande", "Texte plus grand"],
+    ["Saved on this device.", "Salvo neste dispositivo.", "Guardado en este dispositivo.", "Enregistré sur cet appareil."],
+    ["Saved on this device. Sign in to keep these on your account.", "Salvo neste dispositivo. Faça login para manter isto na sua conta.", "Guardado en este dispositivo. Inicia sesión para conservarlo en tu cuenta.", "Enregistré sur cet appareil. Connectez-vous pour le garder sur votre compte."],
+    ["Saved to your account.", "Salvo na sua conta.", "Guardado en tu cuenta.", "Enregistré sur votre compte."],
+    ["Signed in as {x}.", "Conectado como {x}.", "Sesión iniciada como {x}.", "Connecté en tant que {x}."],
+    ["Your name", "Seu nome", "Tu nombre", "Votre nom"],
+    ["Play with a partner", "Jogue com um parceiro", "Juega con tu pareja", "Jouer avec un partenaire"],
+    ["Create room", "Criar sala", "Crear sala", "Créer une salle"],
+    ["Room code", "Código da sala", "Código de la sala", "Code de la salle"],
+    ["Join", "Entrar", "Unirse", "Rejoindre"],
+    ["Free Draw (solo)", "Desenho livre (solo)", "Dibujo libre (solo)", "Dessin libre (solo)"],
+    ["Up to 24 players. If you use different languages, the game switches to Mixed Language automatically.", "Até 24 jogadores. Se vocês usarem idiomas diferentes, o jogo muda para Idiomas Mistos automaticamente.", "Hasta 24 jugadores. Si usan idiomas diferentes, el juego cambia a Idiomas Mixtos automáticamente.", "Jusqu'à 24 joueurs. Si vous utilisez des langues différentes, le jeu passe automatiquement en langues mixtes."],
+    ["Word lists", "Listas de palavras", "Listas de palabras", "Listes de mots"],
+    ["+ Create a new word list", "+ Criar uma nova lista de palavras", "+ Crear una nueva lista de palabras", "+ Créer une nouvelle liste de mots"],
+    ["Find lists from others", "Encontrar listas de outros", "Buscar listas de otros", "Trouver des listes d'autres joueurs"],
+    ["Pick one ranked list. Custom lists are casual and don't count for the leaderboard.", "Escolha uma lista ranqueada. Listas personalizadas são casuais e não contam para o ranking.", "Elige una lista clasificatoria. Las listas personalizadas son casuales y no cuentan para la clasificación.", "Choisissez une liste classée. Les listes personnalisées sont décontractées et ne comptent pas pour le classement."],
+    ["ranked", "ranqueada", "clasificatoria", "classée"],
+    ["Leaderboard", "Ranking", "Clasificación", "Classement"],
+    ["Leaderboard mode", "Modo do ranking", "Modo de la clasificación", "Mode du classement"],
+    ["Leaderboard word list", "Lista de palavras do ranking", "Lista de palabras de la clasificación", "Liste de mots du classement"],
+    ["One artist", "Um artista", "Un artista", "Un artiste"],
+    ["Pass the pen", "Passe o lápis", "Pasa el lápiz", "Passe le crayon"],
+    ["General", "Geral", "General", "Général"],
+    ["Animals", "Animais", "Animales", "Animaux"],
+    ["Food and drink", "Comidas e bebidas", "Comida y bebida", "Nourriture et boissons"],
+    ["Actions", "Ações", "Acciones", "Actions"],
+    ["New word list", "Nova lista de palavras", "Nueva lista de palabras", "Nouvelle liste de mots"],
+    ["List name, e.g. Kitchen", "Nome da lista, ex.: Cozinha", "Nombre de la lista, p. ej.: Cocina", "Nom de la liste, p. ex. Cuisine"],
+    ["Share this list so others can find it", "Compartilhar esta lista para que outros a encontrem", "Compartir esta lista para que otros la encuentren", "Partager cette liste pour que d'autres la trouvent"],
+    ["Save list", "Salvar lista", "Guardar lista", "Enregistrer la liste"],
+    ["Cancel", "Cancelar", "Cancelar", "Annuler"],
+    ["Lists from others", "Listas de outros", "Listas de otros", "Listes d'autres joueurs"],
+    ["How to play", "Como jogar", "Cómo jugar", "Comment jouer"],
+    ["Team", "Equipe", "Equipo", "Équipe"],
+    ["Points", "Pontos", "Puntos", "Points"],
+    ["Words", "Palavras", "Palabras", "Mots"],
+    ["Skips", "Pulos", "Saltos", "Passés"],
+    ["Words · Skips", "Palavras · Pulos", "Palabras · Saltos", "Mots · Passés"],
+    ["Time", "Tempo", "Tiempo", "Temps"],
+    ["Leave", "Sair da sala", "Salir", "Quitter"],
+    ["Mode", "Modo", "Modo", "Mode"],
+    ["Team name", "Nome da equipe", "Nombre del equipo", "Nom de l'équipe"],
+    ["This is the name shown on the leaderboard", "Este é o nome exibido no ranking", "Este es el nombre que se muestra en la clasificación", "C'est le nom affiché dans le classement"],
+    ["Start game", "Começar jogo", "Empezar juego", "Lancer la partie"],
+    ["Free Draw", "Desenho livre", "Dibujo libre", "Dessin libre"],
+    ["Ready", "Pronto", "Listo", "Prêt"],
+    ["Ready ✓", "Pronto ✓", "Listo ✓", "Prêt ✓"],
+    ["Skip", "Pular", "Saltar", "Passer"],
+    ["Draw this", "Desenhe isto", "Dibuja esto", "Dessinez ceci"],
+    ["Skip −5", "Pular −5", "Saltar −5", "Passer −5"],
+    ["Guess in", "Adivinhe em", "Adivina en", "Devinez en"],
+    ["Worth now", "Vale agora", "Vale ahora", "Vaut maintenant"],
+    ["Type your guess", "Digite seu palpite", "Escribe tu respuesta", "Tapez votre réponse"],
+    ["Guess", "Adivinhar", "Adivinar", "Deviner"],
+    ["Hold Shift and drag for a straight line", "Segure Shift e arraste para fazer uma linha reta", "Mantén Shift y arrastra para hacer una línea recta", "Maintenez Maj et glissez pour tracer une ligne droite"],
+    ["Tiny", "Mínimo", "Mínimo", "Minuscule"],
+    ["Small", "Pequeno", "Pequeño", "Petit"],
+    ["Medium", "Médio", "Mediano", "Moyen"],
+    ["Large", "Grande", "Grande", "Grand"],
+    ["Undo", "Desfazer", "Deshacer", "Annuler"],
+    ["Redo", "Refazer", "Rehacer", "Rétablir"],
+    ["Color picker: tap a color on the drawing", "Conta-gotas: toque numa cor do desenho", "Gotero: toca un color del dibujo", "Pipette : touchez une couleur sur le dessin"],
+    ["Eraser", "Borracha", "Borrador", "Gomme"],
+    ["Clear", "Limpar", "Borrar", "Effacer"],
+    ["Lobby", "Sala de espera", "Sala de espera", "Salon"],
+    ["Menu", "Menu", "Menú", "Menu"],
+    ["Custom", "Personalizada", "Personalizada", "Personnalisée"],
+    ["Save", "Salvar", "Guardar", "Enregistrer"],
+    ["Same Language", "Mesmo Idioma", "Mismo Idioma", "Même langue"],
+    ["Mixed Language", "Idiomas Mistos", "Idiomas Mixtos", "Langues mixtes"],
+    ["Delete list", "Excluir lista", "Eliminar lista", "Supprimer la liste"],
+    ["Give the list a name.", "Dê um nome à lista.", "Ponle un nombre a la lista.", "Donnez un nom à la liste."],
+    ["Add at least 3 words.", "Adicione pelo menos 3 palavras.", "Añade al menos 3 palabras.", "Ajoutez au moins 3 mots."],
+    ["Couldn't share the list here: the database isn't available in this view.", "Não foi possível compartilhar a lista aqui: o banco de dados não está disponível nesta tela.", "No se pudo compartir la lista aquí: la base de datos no está disponible en esta vista.", "Impossible de partager la liste ici : la base de données n'est pas disponible dans cet affichage."],
+    ["Couldn't share the list: {x}", "Não foi possível compartilhar a lista: {x}", "No se pudo compartir la lista: {x}", "Impossible de partager la liste : {x}"],
+    ["Loading…", "Carregando…", "Cargando…", "Chargement…"],
+    ["No shared lists yet. Create a list and tick Share so others can find it.", "Ainda não há listas compartilhadas. Crie uma lista e marque Compartilhar para que outros a encontrem.", "Aún no hay listas compartidas. Crea una lista y marca Compartir para que otros la encuentren.", "Aucune liste partagée pour l'instant. Créez une liste et cochez Partager pour que d'autres la trouvent."],
+    ["{#n} words · by {x}", "{#n} palavras · por {x}", "{#n} palabras · por {x}", "{#n} mots · par {x}"],
+    ["{#n} words", "{#n} palavras", "{#n} palabras", "{#n} mots"],
+    ["Add", "Adicionar", "Añadir", "Ajouter"],
+    ["Added", "Adicionada", "Añadida", "Ajoutée"],
+    ["Lists from others aren't available in this view.", "Listas de outros não estão disponíveis nesta tela.", "Las listas de otros no están disponibles en esta vista.", "Les listes d'autres joueurs ne sont pas disponibles dans cet affichage."],
+    ["Connection to the game server dropped. Retrying…", "A conexão com o servidor do jogo caiu. Tentando de novo…", "Se perdió la conexión con el servidor del juego. Reintentando…", "La connexion au serveur de jeu a été perdue. Nouvelle tentative…"],
+    ["Connecting to the room…", "Conectando à sala…", "Conectando a la sala…", "Connexion à la salle…"],
+    ["Close! Check your spelling.", "Quase! Confira a ortografia.", "¡Casi! Revisa la ortografía.", "Presque ! Vérifiez l'orthographe."],
+    ["Not quite, try again!", "Ainda não, tente de novo!", "Todavía no, ¡inténtalo de nuevo!", "Pas tout à fait, réessayez !"],
+    ["Room {x} is open. Share the code with your partner.", "A sala {x} está aberta. Compartilhe o código com seu parceiro.", "La sala {x} está abierta. Comparte el código con tu pareja.", "La salle {x} est ouverte. Partagez le code avec votre partenaire."],
+    ["Couldn't create the room: {x}", "Não foi possível criar a sala: {x}", "No se pudo crear la sala: {x}", "Impossible de créer la salle : {x}"],
+    ["Type the room code your partner gave you.", "Digite o código da sala que seu parceiro passou.", "Escribe el código de la sala que te dio tu pareja.", "Tapez le code de salle que votre partenaire vous a donné."],
+    ["Joining room {x}…", "Entrando na sala {x}…", "Entrando a la sala {x}…", "Connexion à la salle {x}…"],
+    ["Couldn't join: {x}", "Não foi possível entrar: {x}", "No se pudo entrar: {x}", "Impossible de rejoindre : {x}"],
+    ["Couldn't start Free Draw: {x}", "Não foi possível iniciar o Desenho livre: {x}", "No se pudo iniciar el Dibujo libre: {x}", "Impossible de lancer le dessin libre : {x}"],
+    ["Languages differ, so this game switched to Mixed Language.", "Os idiomas são diferentes, então o jogo mudou para Idiomas Mistos.", "Los idiomas son diferentes, así que el juego cambió a Idiomas Mixtos.", "Les langues diffèrent, la partie est passée en langues mixtes."],
+    ["Everyone chose the same language: Same Language.", "Todos escolheram o mesmo idioma: Mesmo Idioma.", "Todos eligieron el mismo idioma: Mismo Idioma.", "Tout le monde a choisi la même langue : même langue."],
+    ["Your partner needs to join before you start.", "Seu parceiro precisa entrar antes de você começar.", "Tu pareja tiene que unirse antes de empezar.", "Votre partenaire doit rejoindre avant que vous commenciez."],
+    ["Not enough words for these languages. Add words or pick different languages.", "Não há palavras suficientes para estes idiomas. Adicione palavras ou escolha outros idiomas.", "No hay suficientes palabras para estos idiomas. Añade palabras o elige otros idiomas.", "Pas assez de mots pour ces langues. Ajoutez des mots ou choisissez d'autres langues."],
+    ["Leave at least one player to guess.", "Deixe pelo menos um jogador para adivinhar.", "Deja al menos un jugador para adivinar.", "Laissez au moins un joueur pour deviner."],
+    ["Players will be placed at random in 5 seconds.", "Os jogadores serão posicionados aleatoriamente em 5 segundos.", "Los jugadores se colocarán al azar en 5 segundos.", "Les joueurs seront placés au hasard dans 5 secondes."],
+    ["Connected to room {x}.", "Conectado à sala {x}.", "Conectado a la sala {x}.", "Connecté à la salle {x}."],
+    ["✏️ You are the DRAWER", "✏️ Você é o DESENHISTA", "✏️ Eres el DIBUJANTE", "✏️ Vous êtes le DESSINATEUR"],
+    ["🔍 You are a GUESSER", "🔍 Você é um ADIVINHADOR", "🔍 Eres un ADIVINADOR", "🔍 Vous êtes un DEVINEUR"],
+    ["{#a} of {#b} ready · {#s}s to ready · {#v} voting skip", "{#a} de {#b} prontos · {#s}s para ficar pronto · {#v} votando para pular", "{#a} de {#b} listos · {#s}s para estar listo · {#v} votando saltar", "{#a} sur {#b} prêts · {#s} s pour être prêt · {#v} votent pour passer"],
+    ["{#a} of {#b} ready · {#v} voting skip", "{#a} de {#b} prontos · {#v} votando para pular", "{#a} de {#b} listos · {#v} votando saltar", "{#a} sur {#b} prêts · {#v} votent pour passer"],
+    ["{x} · host", "{x} · anfitrião", "{x} · anfitrión", "{x} · hôte"],
+    ["Nobody yet", "Ninguém ainda", "Nadie todavía", "Personne pour l'instant"],
+    ["Draws", "Desenha", "Dibuja", "Dessinent"],
+    ["Draw", "Desenhar", "Dibujar", "Dessiner"],
+    ["Guessers", "Adivinhadores", "Adivinadores", "Devineurs"],
+    ["{#n} players · Same Language", "{#n} jogadores · Mesmo Idioma", "{#n} jugadores · Mismo Idioma", "{#n} joueurs · Même langue"],
+    ["{#n} players · Mixed Language (languages differ)", "{#n} jogadores · Idiomas Mistos (idiomas diferentes)", "{#n} jugadores · Idiomas Mixtos (idiomas diferentes)", "{#n} joueurs · Langues mixtes (langues différentes)"],
+    ["{#n} players · Mixed Language", "{#n} jogadores · Idiomas Mistos", "{#n} jugadores · Idiomas Mixtos", "{#n} joueurs · Langues mixtes"],
+    ["The drawer changes after every word.", "O desenhista muda a cada palavra.", "El dibujante cambia después de cada palabra.", "Le dessinateur change après chaque mot."],
+    ["One person draws for the whole round.", "Uma pessoa desenha a rodada inteira.", "Una persona dibuja toda la ronda.", "Une seule personne dessine pendant toute la manche."],
+    ["Share this code with your partner.", "Compartilhe este código com seu parceiro.", "Comparte este código con tu pareja.", "Partagez ce code avec votre partenaire."],
+    ["Ready when you are.", "Pronto quando você estiver.", "Listo cuando quieras.", "Prêt quand vous l'êtes."],
+    ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza.", "Touchez un nom pour changer de côté. Tout le monde appuie sur Prêt et la partie commence."],
+    ["Start anyway", "Começar assim mesmo", "Empezar igual", "Lancer quand même"],
+    ["Friends", "Amigos", "Amigos", "Amis"],
+    ["This is the name shown on the leaderboard. Leave it empty to use Team + your name.", "Este é o nome mostrado no ranking. Deixe vazio para usar Equipe + seu nome.", "Este es el nombre que se muestra en la clasificación. Déjalo vacío para usar Equipo + tu nombre.", "C'est le nom affiché dans le classement. Laissez vide pour utiliser Équipe + votre nom."],
+    ["Saving to the leaderboard…", "Salvando no ranking…", "Guardando en la clasificación…", "Enregistrement au classement…"],
+    ["Saved to the leaderboard as {x}.", "Salvo no ranking como {x}.", "Guardado en la clasificación como {x}.", "Enregistré au classement sous {x}."],
+    ["No words guessed, so nothing was saved to the leaderboard.", "Nenhuma palavra acertada, então nada foi salvo no ranking.", "No se adivinó ninguna palabra, así que no se guardó nada en la clasificación.", "Aucun mot deviné, donc rien n'a été enregistré au classement."],
+    ["Couldn't reach the leaderboard to save this game.", "Não foi possível acessar o ranking para salvar esta partida.", "No se pudo acceder a la clasificación para guardar esta partida.", "Impossible d'accéder au classement pour enregistrer cette partie."],
+    ["Notifications", "Notificações", "Notificaciones", "Notifications"],
+    ["No notifications.", "Nenhuma notificação.", "No hay notificaciones.", "Aucune notification."],
+    ["Team name (optional)", "Nome da equipe (opcional)", "Nombre del equipo (opcional)", "Nom de l'équipe (facultatif)"],
+    ["Worth now", "Vale agora", "Vale ahora", "Vaut maintenant"],
     
-    ["Word lists", "Listas de palavras", "Listas de palabras"],
-    ["Invite friend", "Convidar amigo", "Invitar amigo"],
-    ["Invite friends", "Convidar amigos", "Invitar amigos"],
-    ["Your friend code", "Seu código de amigo", "Tu código de amigo"],
-    ["Add a friend", "Adicionar um amigo", "Añadir un amigo"],
-    ["Friend's code", "Código do amigo", "Código del amigo"],
-    ["Add", "Adicionar", "Añadir"],
-    ["Copy", "Copiar", "Copiar"],
-    ["Copied", "Copiado", "Copiado"],
-    ["Invite", "Convidar", "Invitar"],
-    ["Invited ✓", "Convidado ✓", "Invitado ✓"],
-    ["Join", "Entrar", "Unirse"],
-    ["Dismiss", "Dispensar", "Descartar"],
-    ["Accept", "Aceitar", "Aceptar"],
-    ["Decline", "Recusar", "Rechazar"],
-    ["Later", "Depois", "Luego"],
-    ["Remove", "Remover", "Quitar"],
-    ["Friend requests", "Pedidos de amizade", "Solicitudes de amistad"],
-    ["Your friends", "Seus amigos", "Tus amigos"],
-    ["No friends yet. Share your code or add one.", "Nenhum amigo ainda. Compartilhe seu código ou adicione um.", "Aún no tienes amigos. Comparte tu código o añade uno."],
-    ["Turn on alerts", "Ativar alertas", "Activar alertas"],
-    ["Alerts on", "Alertas ativados", "Alertas activados"],
-    ["{x} invited you to play", "{x} convidou você para jogar", "{x} te invitó a jugar"],
-    ["{x} wants to be your friend", "{x} quer ser seu amigo", "{x} quiere ser tu amigo"],
-    ["Sign in to invite friends.", "Entre para convidar amigos.", "Inicia sesión para invitar amigos."],
-    ["You and {x} are now friends.", "Você e {x} agora são amigos.", "Tú y {x} ahora son amigos."],
-    ["Friend request sent to {x}.", "Pedido de amizade enviado para {x}.", "Solicitud de amistad enviada a {x}."],
-    ["Press Ready when you're set.", "Aperte Pronto quando estiver preparado.", "Pulsa Listo cuando estés listo."],
-    ["Waiting for {x} to press Ready.", "Aguardando {x} apertar Pronto.", "Esperando a que {x} pulse Listo."],
-    ["Waiting for more players…", "Aguardando mais jogadores…", "Esperando a más jugadores…"],
-    ["Starting…", "Começando…", "Empezando…"],
-    ["Ready ✓ (tap to undo)", "Pronto ✓ (toque para desfazer)", "Listo ✓ (toca para deshacer)"],
-    ["Put at least one player on the Draws side.", "Coloque pelo menos um jogador do lado de quem desenha.", "Pon al menos un jugador del lado de quien dibuja."],
-    ["Put exactly one player on the Draws side to start.", "Coloque exatamente um jogador do lado de quem desenha para começar.", "Pon exactamente un jugador del lado de quien dibuja para empezar."],
-    ["Waiting for the host to start…", "Esperando o anfitrião começar…", "Esperando a que el anfitrión empiece…"],
-    ["Round over!", "Fim da rodada!", "¡Fin de la ronda!"],
-    ["Team score: {#a} · Words guessed: {#b}", "Pontuação da equipe: {#a} · Palavras acertadas: {#b}", "Puntaje del equipo: {#a} · Palabras acertadas: {#b}"],
-    ["Ranked game. Type a team name to save it to the leaderboard.", "Jogo ranqueado. Digite um nome de equipe para salvar no ranking.", "Juego clasificatorio. Escribe un nombre de equipo para guardarlo en la clasificación."],
-    ["Casual game (custom lists used): not on the leaderboard.", "Jogo casual (listas personalizadas): fora do ranking.", "Juego casual (listas personalizadas): fuera de la clasificación."],
-    ["Got it!", "Acertou!", "¡Lo lograron!"],
-    ["Next word coming up…", "Próxima palavra a caminho…", "Viene la siguiente palabra…"],
-    ["{#n} letters", "{#n} letras", "{#n} letras"],
-    ["You: {#a} pts · {#b} words · #{#c} of {#d}", "Você: {#a} pts · {#b} palavras · #{#c} de {#d}", "Tú: {#a} pts · {#b} palabras · #{#c} de {#d}"],
-    ["{#i}. {x} (you) — {#a} pts · {#b} words · drawing", "{#i}. {x} (você) — {#a} pts · {#b} palavras · desenhando", "{#i}. {x} (tú) — {#a} pts · {#b} palabras · dibujando"],
-    ["{#i}. {x} (you) — {#a} pts · {#b} words", "{#i}. {x} (você) — {#a} pts · {#b} palavras", "{#i}. {x} (tú) — {#a} pts · {#b} palabras"],
-    ["{#i}. {x} — {#a} pts · {#b} words · drawing", "{#i}. {x} — {#a} pts · {#b} palavras · desenhando", "{#i}. {x} — {#a} pts · {#b} palabras · dibujando"],
-    ["{#i}. {x} — {#a} pts · {#b} words", "{#i}. {x} — {#a} pts · {#b} palavras", "{#i}. {x} — {#a} pts · {#b} palabras"],
-    ["{x} (you)", "{x} (você)", "{x} (tú)"],
-    ["Tap + under Guess to switch sides.", "Toque em + embaixo de Adivinhar para trocar de lado.", "Toca + debajo de Adivinar para cambiar de lado."],
-    ["Tap + under Draw to switch sides.", "Toque em + embaixo de Desenhar para trocar de lado.", "Toca + debajo de Dibujar para cambiar de lado."],
-    ["skipped −5", "pulou −5", "saltó −5"],
-    ["close", "quase", "casi"],
-    ["Guesses", "Palpites", "Respuestas"],
-    ["None yet", "Nada ainda", "Nada todavía"],
-    ["No player names saved", "Nenhum nome de jogador salvo", "No hay nombres de jugadores guardados"],
-    ["No ranked games yet.", "Ainda não há jogos ranqueados.", "Aún no hay juegos clasificatorios."],
-    ["Couldn't load the leaderboard: {x}", "Não foi possível carregar o ranking: {x}", "No se pudo cargar la clasificación: {x}"],
-    ["Type a team name first.", "Digite um nome de equipe primeiro.", "Escribe primero un nombre de equipo."],
-    ["Saving…", "Salvando…", "Guardando…"],
-    ["Saved to the leaderboard.", "Salvo no ranking.", "Guardado en la clasificación."],
-    ["Avatar {x}", "Avatar {x}", "Avatar {x}"],
-    ["Couldn't save: {x}", "Não foi possível salvar: {x}", "No se pudo guardar: {x}"],
-    ["Something went wrong.", "Algo deu errado.", "Algo salió mal."],
-    ["If that email has an account, a reset link is on its way.", "Se esse e-mail tiver uma conta, um link de redefinição está a caminho.", "Si ese correo tiene una cuenta, un enlace de restablecimiento va en camino."],
-    ["Enter a valid email.", "Digite um e-mail válido.", "Escribe un correo válido."],
-    ["Enter a display name (up to 20 characters).", "Digite um nome de exibição (até 20 caracteres).", "Escribe un nombre visible (hasta 20 caracteres)."],
-    ["Use a password of at least 8 characters.", "Use uma senha com pelo menos 8 caracteres.", "Usa una contraseña de al menos 8 caracteres."],
-    ["An account with that email already exists. Sign in instead.", "Já existe uma conta com esse e-mail. Faça login.", "Ya existe una cuenta con ese correo. Inicia sesión."],
-    ["Wrong email or password.", "E-mail ou senha incorretos.", "Correo o contraseña incorrectos."],
-    ["This reset link is not valid.", "Este link de redefinição não é válido.", "Este enlace de restablecimiento no es válido."],
-    ["This reset link has expired. Ask for a new one.", "Este link de redefinição expirou. Peça um novo.", "Este enlace de restablecimiento caducó. Pide uno nuevo."],
-    ["Sign in first.", "Faça login primeiro.", "Inicia sesión primero."],
-    ["Email could not be sent. Try again later.", "Não foi possível enviar o e-mail. Tente mais tarde.", "No se pudo enviar el correo. Inténtalo más tarde."]
+    ["Word lists", "Listas de palavras", "Listas de palabras", "Listes de mots"],
+    ["Invite friend", "Convidar amigo", "Invitar amigo", "Inviter un ami"],
+    ["Invite friends", "Convidar amigos", "Invitar amigos", "Inviter des amis"],
+    ["Your friend code", "Seu código de amigo", "Tu código de amigo", "Votre code d'ami"],
+    ["Add a friend", "Adicionar um amigo", "Añadir un amigo", "Ajouter un ami"],
+    ["Friend's code", "Código do amigo", "Código del amigo", "Code de l'ami"],
+    ["Add", "Adicionar", "Añadir", "Ajouter"],
+    ["Copy", "Copiar", "Copiar", "Copier"],
+    ["Copied", "Copiado", "Copiado", "Copié"],
+    ["Invite", "Convidar", "Invitar", "Inviter"],
+    ["Invited ✓", "Convidado ✓", "Invitado ✓", "Invité ✓"],
+    ["Join", "Entrar", "Unirse", "Rejoindre"],
+    ["Dismiss", "Dispensar", "Descartar", "Ignorer"],
+    ["Accept", "Aceitar", "Aceptar", "Accepter"],
+    ["Decline", "Recusar", "Rechazar", "Refuser"],
+    ["Later", "Depois", "Luego", "Plus tard"],
+    ["Remove", "Remover", "Quitar", "Retirer"],
+    ["Friend requests", "Pedidos de amizade", "Solicitudes de amistad", "Demandes d'ami"],
+    ["Your friends", "Seus amigos", "Tus amigos", "Vos amis"],
+    ["No friends yet. Share your code or add one.", "Nenhum amigo ainda. Compartilhe seu código ou adicione um.", "Aún no tienes amigos. Comparte tu código o añade uno.", "Pas encore d'amis. Partagez votre code ou ajoutez-en un."],
+    ["Turn on alerts", "Ativar alertas", "Activar alertas", "Activer les alertes"],
+    ["Alerts on", "Alertas ativados", "Alertas activados", "Alertes activées"],
+    ["{x} invited you to play", "{x} convidou você para jogar", "{x} te invitó a jugar", "{x} vous a invité à jouer"],
+    ["{x} wants to be your friend", "{x} quer ser seu amigo", "{x} quiere ser tu amigo", "{x} veut devenir votre ami"],
+    ["Sign in to invite friends.", "Entre para convidar amigos.", "Inicia sesión para invitar amigos.", "Connectez-vous pour inviter des amis."],
+    ["You and {x} are now friends.", "Você e {x} agora são amigos.", "Tú y {x} ahora son amigos.", "Vous et {x} êtes maintenant amis."],
+    ["Friend request sent to {x}.", "Pedido de amizade enviado para {x}.", "Solicitud de amistad enviada a {x}.", "Demande d'ami envoyée à {x}."],
+    ["Press Ready when you're set.", "Aperte Pronto quando estiver preparado.", "Pulsa Listo cuando estés listo.", "Appuyez sur Prêt quand vous êtes prêt."],
+    ["Waiting for {x} to press Ready.", "Aguardando {x} apertar Pronto.", "Esperando a que {x} pulse Listo.", "En attente que {x} appuie sur Prêt."],
+    ["Waiting for more players…", "Aguardando mais jogadores…", "Esperando a más jugadores…", "En attente d'autres joueurs…"],
+    ["Starting…", "Começando…", "Empezando…", "Démarrage…"],
+    ["Ready ✓ (tap to undo)", "Pronto ✓ (toque para desfazer)", "Listo ✓ (toca para deshacer)", "Prêt ✓ (touchez pour annuler)"],
+    ["Put at least one player on the Draws side.", "Coloque pelo menos um jogador do lado de quem desenha.", "Pon al menos un jugador del lado de quien dibuja.", "Mettez au moins un joueur du côté des dessinateurs."],
+    ["Put exactly one player on the Draws side to start.", "Coloque exatamente um jogador do lado de quem desenha para começar.", "Pon exactamente un jugador del lado de quien dibuja para empezar.", "Mettez exactement un joueur du côté des dessinateurs pour commencer."],
+    ["Waiting for the host to start…", "Esperando o anfitrião começar…", "Esperando a que el anfitrión empiece…", "En attente du lancement par l'hôte…"],
+    ["Round over!", "Fim da rodada!", "¡Fin de la ronda!", "Manche terminée !"],
+    ["Team score: {#a} · Words guessed: {#b}", "Pontuação da equipe: {#a} · Palavras acertadas: {#b}", "Puntaje del equipo: {#a} · Palabras acertadas: {#b}", "Score de l'équipe : {#a} · Mots devinés : {#b}"],
+    ["Ranked game. Type a team name to save it to the leaderboard.", "Jogo ranqueado. Digite um nome de equipe para salvar no ranking.", "Juego clasificatorio. Escribe un nombre de equipo para guardarlo en la clasificación.", "Partie classée. Tapez un nom d'équipe pour l'enregistrer au classement."],
+    ["Casual game (custom lists used): not on the leaderboard.", "Jogo casual (listas personalizadas): fora do ranking.", "Juego casual (listas personalizadas): fuera de la clasificación.", "Partie décontractée (listes personnalisées utilisées) : pas dans le classement."],
+    ["Got it!", "Acertou!", "¡Lo lograron!", "Trouvé !"],
+    ["Next word coming up…", "Próxima palavra a caminho…", "Viene la siguiente palabra…", "Le mot suivant arrive…"],
+    ["{#n} letters", "{#n} letras", "{#n} letras", "{#n} lettres"],
+    ["You: {#a} pts · {#b} words · #{#c} of {#d}", "Você: {#a} pts · {#b} palavras · #{#c} de {#d}", "Tú: {#a} pts · {#b} palabras · #{#c} de {#d}", "Vous : {#a} pts · {#b} mots · n° {#c} sur {#d}"],
+    ["{#i}. {x} (you) — {#a} pts · {#b} words · drawing", "{#i}. {x} (você) — {#a} pts · {#b} palavras · desenhando", "{#i}. {x} (tú) — {#a} pts · {#b} palabras · dibujando", "{#i}. {x} (vous) — {#a} pts · {#b} mots · dessine"],
+    ["{#i}. {x} (you) — {#a} pts · {#b} words", "{#i}. {x} (você) — {#a} pts · {#b} palavras", "{#i}. {x} (tú) — {#a} pts · {#b} palabras", "{#i}. {x} (vous) — {#a} pts · {#b} mots"],
+    ["{#i}. {x} — {#a} pts · {#b} words · drawing", "{#i}. {x} — {#a} pts · {#b} palavras · desenhando", "{#i}. {x} — {#a} pts · {#b} palabras · dibujando", "{#i}. {x} — {#a} pts · {#b} mots · dessine"],
+    ["{#i}. {x} — {#a} pts · {#b} words", "{#i}. {x} — {#a} pts · {#b} palavras", "{#i}. {x} — {#a} pts · {#b} palabras", "{#i}. {x} — {#a} pts · {#b} mots"],
+    ["{x} (you)", "{x} (você)", "{x} (tú)", "{x} (vous)"],
+    ["Tap + under Guess to switch sides.", "Toque em + embaixo de Adivinhar para trocar de lado.", "Toca + debajo de Adivinar para cambiar de lado.", "Touchez + sous Deviner pour changer de côté."],
+    ["Tap + under Draw to switch sides.", "Toque em + embaixo de Desenhar para trocar de lado.", "Toca + debajo de Dibujar para cambiar de lado.", "Touchez + sous Dessiner pour changer de côté."],
+    ["skipped −5", "pulou −5", "saltó −5", "passé −5"],
+    ["close", "quase", "casi", "presque"],
+    ["Guesses", "Palpites", "Respuestas", "Réponses"],
+    ["None yet", "Nada ainda", "Nada todavía", "Aucune pour l'instant"],
+    ["No player names saved", "Nenhum nome de jogador salvo", "No hay nombres de jugadores guardados", "Aucun nom de joueur enregistré"],
+    ["No ranked games yet.", "Ainda não há jogos ranqueados.", "Aún no hay juegos clasificatorios.", "Aucune partie classée pour l'instant."],
+    ["Couldn't load the leaderboard: {x}", "Não foi possível carregar o ranking: {x}", "No se pudo cargar la clasificación: {x}", "Impossible de charger le classement : {x}"],
+    ["Type a team name first.", "Digite um nome de equipe primeiro.", "Escribe primero un nombre de equipo.", "Tapez d'abord un nom d'équipe."],
+    ["Saving…", "Salvando…", "Guardando…", "Enregistrement…"],
+    ["Saved to the leaderboard.", "Salvo no ranking.", "Guardado en la clasificación.", "Enregistré au classement."],
+    ["Avatar {x}", "Avatar {x}", "Avatar {x}", "Avatar {x}"],
+    ["Couldn't save: {x}", "Não foi possível salvar: {x}", "No se pudo guardar: {x}", "Impossible d'enregistrer : {x}"],
+    ["Something went wrong.", "Algo deu errado.", "Algo salió mal.", "Une erreur s'est produite."],
+    ["If that email has an account, a reset link is on its way.", "Se esse e-mail tiver uma conta, um link de redefinição está a caminho.", "Si ese correo tiene una cuenta, un enlace de restablecimiento va en camino.", "Si cet e-mail a un compte, un lien de réinitialisation est en route."],
+    ["Enter a valid email.", "Digite um e-mail válido.", "Escribe un correo válido.", "Entrez un e-mail valide."],
+    ["Enter a display name (up to 20 characters).", "Digite um nome de exibição (até 20 caracteres).", "Escribe un nombre visible (hasta 20 caracteres).", "Entrez un nom d'affichage (20 caractères max.)."],
+    ["Use a password of at least 8 characters.", "Use uma senha com pelo menos 8 caracteres.", "Usa una contraseña de al menos 8 caracteres.", "Utilisez un mot de passe d'au moins 8 caractères."],
+    ["An account with that email already exists. Sign in instead.", "Já existe uma conta com esse e-mail. Faça login.", "Ya existe una cuenta con ese correo. Inicia sesión.", "Un compte avec cet e-mail existe déjà. Connectez-vous."],
+    ["Wrong email or password.", "E-mail ou senha incorretos.", "Correo o contraseña incorrectos.", "E-mail ou mot de passe incorrect."],
+    ["This reset link is not valid.", "Este link de redefinição não é válido.", "Este enlace de restablecimiento no es válido.", "Ce lien de réinitialisation n'est pas valide."],
+    ["This reset link has expired. Ask for a new one.", "Este link de redefinição expirou. Peça um novo.", "Este enlace de restablecimiento caducó. Pide uno nuevo.", "Ce lien de réinitialisation a expiré. Demandez-en un nouveau."],
+    ["Sign in first.", "Faça login primeiro.", "Inicia sesión primero.", "Connectez-vous d'abord."],
+    ["Email could not be sent. Try again later.", "Não foi possível enviar o e-mail. Tente mais tarde.", "No se pudo enviar el correo. Inténtalo más tarde.", "L'e-mail n'a pas pu être envoyé. Réessayez plus tard."]
   ];
 
-  const tables = { pt: { exact: new Map(), pats: [] }, es: { exact: new Map(), pats: [] } };
+  const tables = { pt: { exact: new Map(), pats: [] }, es: { exact: new Map(), pats: [] }, fr: { exact: new Map(), pats: [] } };
   const norm = s => s.replace(/\s+/g, " ").trim();
   T.forEach(row => {
-    ["pt", "es"].forEach((lg, i) => {
+    ["pt", "es", "fr"].forEach((lg, i) => {
       const en = row[0], out = row[i + 1];
       if (en.indexOf("{") < 0) { tables[lg].exact.set(en, out); return; }
       const names = [];
@@ -3264,7 +3846,7 @@ renderTiles();
       if (mm) {
         let out = p.out;
         p.names.forEach((n, i) => { out = out.split("{#" + n + "}").join(mm[i + 1]).split("{" + n + "}").join(mm[i + 1]); });
-        out = out.replace(/(^|[^\d])1 (palavra|palabra|letra)s\b/g, "$11 $2");
+        out = out.replace(/(^|[^\d])1 (palavra|palabra|letra|mot|lettre)s\b/g, "$11 $2");
         return m[1] + out + m[3];
       }
     }
@@ -3328,14 +3910,14 @@ renderTiles();
   function detect() {
     try {
       const s = JSON.parse(localStorage.getItem("es_settings") || "{}");
-      if (["en", "pt", "es"].includes(s.lang)) return s.lang;
+      if (["en", "pt", "es", "fr"].includes(s.lang)) return s.lang;
     } catch (e) {}
     const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || "en").toLowerCase();
-    return nav.startsWith("pt") ? "pt" : nav.startsWith("es") ? "es" : "en";
+    return nav.startsWith("pt") ? "pt" : nav.startsWith("es") ? "es" : nav.startsWith("fr") ? "fr" : "en";
   }
 
   window.setUILang = function (lg, persist) {
-    if (!["en", "pt", "es"].includes(lg)) lg = "en";
+    if (!["en", "pt", "es", "fr"].includes(lg)) lg = "en";
     uiLang = lg;
     document.documentElement.lang = lg;
     const sel = document.getElementById("myLang");
@@ -3376,7 +3958,7 @@ renderTiles();
     $a("setHC").checked = !!s.highContrast;
     $a("setRM").checked = !!s.reduceMotion;
     $a("setLG").checked = !!s.largeText;
-    if (["en", "pt", "es"].includes(s.lang) && window.setUILang) window.setUILang(s.lang, false);
+    if (["en", "pt", "es", "fr"].includes(s.lang) && window.setUILang) window.setUILang(s.lang, false);
   }
 
   async function api(action, body) {

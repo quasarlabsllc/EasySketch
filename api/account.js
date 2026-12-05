@@ -117,7 +117,7 @@ function cleanPassword(v) {
 
 function cleanSettings(v) {
   const s = v && typeof v === "object" ? v : {};
-  return { highContrast: !!s.highContrast, reduceMotion: !!s.reduceMotion, largeText: !!s.largeText, lang: ["en", "pt", "es"].includes(s.lang) ? s.lang : "en" };
+  return { highContrast: !!s.highContrast, reduceMotion: !!s.reduceMotion, largeText: !!s.largeText, lang: ["en", "pt", "es", "fr"].includes(s.lang) ? s.lang : "en" };
 }
 
 async function sendEmail(to, subject, html, text) {
