@@ -180,6 +180,19 @@ body.hc .muted{color:#000}
 .appbar.lobbyBar .stat{display:none}
 .appbar.lobbyBar{justify-content:space-between}
 #playersBox .player{cursor:pointer;user-select:none}
+.fr-badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--blue);color:#fff;font-size:.75rem}
+.fr-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.fr-code b{font-size:1.5rem;letter-spacing:.2em}
+.fr-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--edge)}
+.fr-row .nm{flex:1;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fr-row button{padding:6px 12px;font-size:.85rem}
+.fr-dot{width:10px;height:10px;border-radius:50%;background:#c9c9c9;flex:0 0 auto}
+.fr-dot.on{background:#2fb36b}
+.fr-h{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);margin:12px 0 2px}
+#frToast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(420px,94%);z-index:80;display:flex;flex-direction:column;gap:8px}
+#frToast .t{background:var(--ink);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 18px #0005;font-weight:700}
+#frToast .t span.m{flex:1}
+#frToast .t button{padding:6px 12px;font-size:.85rem;box-shadow:none}
 /* compact home screen */
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
 #setup .card{padding:10px 12px;margin:10px 0}
@@ -198,7 +211,7 @@ body.hc .muted{color:#000}
 </head>
 <body>
 <div class="app">
-<div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="howBtn" class="acct-pill" type="button">How to play</button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
+<div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="friendsBtn" class="acct-pill hidden" type="button">Friends<span id="frBadge" class="fr-badge hidden"></span></button><button id="howBtn" class="acct-pill" type="button">How to play</button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
 <div id="status" class="status hidden"></div>
 
 <!-- HOME -->
@@ -242,6 +255,16 @@ body.hc .muted{color:#000}
         <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
         <p id="profMsg" class="muted acct-msg"></p>
         <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
+      </div>
+      <div id="friendsPanel" class="hidden">
+        <div class="section-title" id="frTitle">Friends</div>
+        <div class="fr-code"><span class="muted">Your friend code</span><b id="frCode">······</b><button class="alt fit" id="frCopy" type="button">Copy</button></div>
+        <label>Add a friend</label>
+        <div class="row"><input type="text" id="frAddIn" placeholder="Friend's code" maxlength="8" style="text-transform:uppercase" autocomplete="off"><button class="fit" id="frAddBtn" type="button">Add</button></div>
+        <p id="frMsg" class="muted acct-msg"></p>
+        <div id="frReq"></div>
+        <div id="frList"></div>
+        <div class="row" style="margin-top:12px"><button class="alt fit" id="frAlerts" type="button">Turn on alerts</button><button class="alt fit mClose">Close</button></div>
       </div>
       <div id="howPanel" class="hidden">
         <div class="section-title">How to play</div>
@@ -331,7 +354,7 @@ body.hc .muted{color:#000}
   <!-- lobby -->
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
-    <div class="code" id="codeShow"></div>
+    <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div>
     <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><p id="modeDesc" class="muted"></p></div>
     <div class="players" id="playersBox"></div>
     <div class="row" style="margin:10px 0 2px"><label style="margin:0">Team name</label></div>
@@ -441,6 +464,7 @@ body.hc .muted{color:#000}
 </div>
 
 <div id="flash"></div>
+<div id="frToast"></div>
 <div id="noticeBox" class="notice hidden"></div>
 
 <script>
@@ -3054,6 +3078,33 @@ renderTiles();
     ["Ready when you are.", "Pronto quando você estiver.", "Listo cuando quieras."],
     ["Tap a name to switch sides. Everyone presses Ready and the game starts.", "Toque em um nome para trocar de lado. Todos apertam Pronto e o jogo começa.", "Toca un nombre para cambiar de lado. Todos pulsan Listo y el juego empieza."],
     ["Start anyway", "Começar assim mesmo", "Empezar igual"],
+    ["Friends", "Amigos", "Amigos"],
+    ["Invite friend", "Convidar amigo", "Invitar amigo"],
+    ["Invite friends", "Convidar amigos", "Invitar amigos"],
+    ["Your friend code", "Seu código de amigo", "Tu código de amigo"],
+    ["Add a friend", "Adicionar um amigo", "Añadir un amigo"],
+    ["Friend's code", "Código do amigo", "Código del amigo"],
+    ["Add", "Adicionar", "Añadir"],
+    ["Copy", "Copiar", "Copiar"],
+    ["Copied", "Copiado", "Copiado"],
+    ["Invite", "Convidar", "Invitar"],
+    ["Invited ✓", "Convidado ✓", "Invitado ✓"],
+    ["Join", "Entrar", "Unirse"],
+    ["Dismiss", "Dispensar", "Descartar"],
+    ["Accept", "Aceitar", "Aceptar"],
+    ["Decline", "Recusar", "Rechazar"],
+    ["Later", "Depois", "Luego"],
+    ["Remove", "Remover", "Quitar"],
+    ["Friend requests", "Pedidos de amizade", "Solicitudes de amistad"],
+    ["Your friends", "Seus amigos", "Tus amigos"],
+    ["No friends yet. Share your code or add one.", "Nenhum amigo ainda. Compartilhe seu código ou adicione um.", "Aún no tienes amigos. Comparte tu código o añade uno."],
+    ["Turn on alerts", "Ativar alertas", "Activar alertas"],
+    ["Alerts on", "Alertas ativados", "Alertas activados"],
+    ["{x} invited you to play", "{x} convidou você para jogar", "{x} te invitó a jugar"],
+    ["{x} wants to be your friend", "{x} quer ser seu amigo", "{x} quiere ser tu amigo"],
+    ["Sign in to invite friends.", "Entre para convidar amigos.", "Inicia sesión para invitar amigos."],
+    ["You and {x} are now friends.", "Você e {x} agora são amigos.", "Tú y {x} ahora son amigos."],
+    ["Friend request sent to {x}.", "Pedido de amizade enviado para {x}.", "Solicitud de amistad enviada a {x}."],
     ["Press Ready when you're set.", "Aperte Pronto quando estiver preparado.", "Pulsa Listo cuando estés listo."],
     ["Waiting for {x} to press Ready.", "Aguardando {x} apertar Pronto.", "Esperando a que {x} pulse Listo."],
     ["Waiting for more players…", "Aguardando mais jogadores…", "Esperando a más jugadores…"],
@@ -3227,7 +3278,7 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
-  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel"];
+  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel"];
   const LOCKED = ["welcomePanel", "resetPanel"];
   let accUser = null, selAvatar = "coral", resetToken = "", current = null;
 
@@ -3266,6 +3317,8 @@ renderTiles();
     if (first) setTimeout(() => first.focus(), 30);
   }
   const closeMenu = () => openMenu(null);
+  window.esOpenMenu = openMenu;
+  window.esCloseMenu = closeMenu;
   document.querySelectorAll(".mClose").forEach(b => { b.onclick = closeMenu; });
   $a("modal").onclick = e => { if (e.target === $a("modal") && !LOCKED.includes(current)) closeMenu(); };
   document.addEventListener("keydown", e => { if (e.key === "Escape" && current && !LOCKED.includes(current)) closeMenu(); });
@@ -3283,6 +3336,8 @@ renderTiles();
 
   function renderAccount() {
     const u = accUser;
+    window.esUser = u;
+    document.dispatchEvent(new Event("es-account"));
     $a("signinBtn").classList.toggle("hidden", !!u);
     const pb = $a("profileBtn");
     pb.classList.toggle("hidden", !u);
@@ -3398,6 +3453,193 @@ renderTiles();
     if (!accUser && !guest) openMenu("welcomePanel");
   }
   init();
+})();
+</script>
+<script>
+(() => {
+  const $f = id => document.getElementById(id);
+  const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
+  let st = null, timer = null, busy = false;
+  const hiddenReq = new Set(), notified = new Set(), invitedNow = new Set();
+
+  async function call(action, body) {
+    const r = await fetch("/api/friends?action=" + action, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Something went wrong.");
+    return j;
+  }
+  const roomCode = () => { try { return (role && code && code !== "SOLO" && S) ? code : ""; } catch (e) { return ""; } };
+  const setupVisible = () => !$f("setup").classList.contains("hidden");
+  function avatar(u) {
+    const a = document.createElement("span");
+    a.className = "acct-av";
+    a.style.background = COLORS[u.avatar] || COLORS.coral;
+    a.textContent = (u.name || "?").charAt(0).toUpperCase();
+    return a;
+  }
+  function btn(label, cls, fn) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; if (cls) b.className = cls; b.onclick = fn;
+    return b;
+  }
+  function sysNotify(text) {
+    try { if (document.hidden && "Notification" in window && Notification.permission === "granted") new Notification("Easy Sketch", { body: text }); } catch (e) {}
+  }
+
+  function renderToasts() {
+    const box = $f("frToast");
+    box.innerHTML = "";
+    if (!st) return;
+    st.invites.forEach(inv => {
+      const t = document.createElement("div"); t.className = "t";
+      const m = document.createElement("span"); m.className = "m"; m.textContent = inv.from.name + " invited you to play";
+      t.append(m, btn("Join", "", () => joinInvite(inv)), btn("Dismiss", "alt", async () => { try { await call("dismiss", { inviteId: inv.id }); } catch (e) {} refresh(); }));
+      box.appendChild(t);
+    });
+    st.incoming.filter(r => !hiddenReq.has(r.id)).forEach(r => {
+      const t = document.createElement("div"); t.className = "t";
+      const m = document.createElement("span"); m.className = "m"; m.textContent = r.name + " wants to be your friend";
+      t.append(m, btn("Accept", "", async () => { try { await call("respond", { id: r.id, accept: true }); } catch (e) {} refresh(); }), btn("Later", "alt", () => { hiddenReq.add(r.id); renderToasts(); }));
+      box.appendChild(t);
+    });
+  }
+
+  function renderPanel() {
+    if (!st) return;
+    const inRoom = !!roomCode();
+    $f("frTitle").textContent = inRoom ? "Invite friends" : "Friends";
+    $f("frCode").textContent = st.code;
+    const req = $f("frReq"); req.innerHTML = "";
+    if (st.incoming.length) {
+      const h = document.createElement("div"); h.className = "fr-h"; h.textContent = "Friend requests"; req.appendChild(h);
+      st.incoming.forEach(r => {
+        const row = document.createElement("div"); row.className = "fr-row";
+        const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = r.name;
+        row.append(avatar(r), nm,
+          btn("Accept", "", async () => { try { await call("respond", { id: r.id, accept: true }); } catch (e) { $f("frMsg").textContent = e.message; } refresh(); }),
+          btn("Decline", "alt", async () => { try { await call("respond", { id: r.id, accept: false }); } catch (e) {} refresh(); }));
+        req.appendChild(row);
+      });
+    }
+    const list = $f("frList"); list.innerHTML = "";
+    const h = document.createElement("div"); h.className = "fr-h"; h.textContent = "Your friends"; list.appendChild(h);
+    if (!st.friends.length) {
+      const e = document.createElement("p"); e.className = "muted"; e.textContent = "No friends yet. Share your code or add one."; list.appendChild(e);
+    }
+    st.friends.forEach(f => {
+      const row = document.createElement("div"); row.className = "fr-row";
+      const dot = document.createElement("span"); dot.className = "fr-dot" + (f.online ? " on" : "");
+      const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = f.name;
+      row.append(dot, avatar(f), nm);
+      if (inRoom) {
+        const key = f.id + ":" + roomCode();
+        const done = invitedNow.has(key);
+        const b = btn(done ? "Invited ✓" : "Invite", done ? "alt" : "", async () => {
+          try { await call("invite", { id: f.id, room: roomCode() }); invitedNow.add(key); } catch (e) { $f("frMsg").textContent = e.message; }
+          renderPanel();
+        });
+        b.disabled = done;
+        row.appendChild(b);
+      }
+      row.appendChild(btn("Remove", "alt", async () => {
+        if (!confirm("Remove " + f.name + " from your friends?")) return;
+        try { await call("remove", { id: f.id }); } catch (e) {}
+        refresh();
+      }));
+      list.appendChild(row);
+    });
+    const perm = ("Notification" in window) ? Notification.permission : "denied";
+    $f("frAlerts").classList.toggle("hidden", perm !== "default");
+  }
+
+  function renderBadge() {
+    const n = st ? st.invites.length + st.incoming.length : 0;
+    $f("frBadge").textContent = n;
+    $f("frBadge").classList.toggle("hidden", !n);
+  }
+
+  async function refresh() {
+    if (!window.esUser || busy) return;
+    busy = true;
+    try {
+      const j = await call("state");
+      st = j;
+      j.invites.forEach(i => { if (!notified.has("i" + i.id)) { notified.add("i" + i.id); sysNotify(i.from.name + " invited you to play"); } });
+      j.incoming.forEach(r => { if (!notified.has("r" + r.id)) { notified.add("r" + r.id); sysNotify(r.name + " wants to be your friend"); } });
+      renderToasts(); renderBadge();
+      if (!$f("friendsPanel").classList.contains("hidden")) renderPanel();
+    } catch (e) { /* offline or signed out: try again next tick */ }
+    busy = false;
+  }
+
+  function joinInvite(inv) {
+    call("dismiss", { inviteId: inv.id }).catch(() => {});
+    if (setupVisible()) {
+      $f("codeIn").value = inv.room;
+      window.esCloseMenu && window.esCloseMenu();
+      $f("joinBtn").click();
+      refresh();
+      return;
+    }
+    if (!confirm("Leave your current game and join " + inv.from.name + "?")) return;
+    try { sessionStorage.setItem("es_join", inv.room); } catch (e) {}
+    location.reload();
+  }
+
+  function start() {
+    $f("friendsBtn").classList.remove("hidden");
+    refresh();
+    if (!timer) timer = setInterval(() => { if (!document.hidden || Math.random() < 0.3) refresh(); }, 5000);
+    let pending = null;
+    try { pending = sessionStorage.getItem("es_join"); sessionStorage.removeItem("es_join"); } catch (e) {}
+    if (pending && setupVisible()) { $f("codeIn").value = pending; setTimeout(() => $f("joinBtn").click(), 300); }
+  }
+  function stop() {
+    $f("friendsBtn").classList.add("hidden");
+    clearInterval(timer); timer = null; st = null;
+    $f("frToast").innerHTML = ""; renderBadge();
+  }
+  let wasIn = false;
+  document.addEventListener("es-account", () => {
+    const inNow = !!window.esUser;
+    if (inNow && !wasIn) start();
+    if (!inNow && wasIn) stop();
+    wasIn = inNow;
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+  function openFriends() {
+    $f("frMsg").textContent = "";
+    window.esOpenMenu("friendsPanel");
+    if (st) renderPanel();
+    refresh();
+  }
+  $f("friendsBtn").onclick = openFriends;
+  $f("inviteBtn").onclick = () => {
+    if (!window.esUser) { window.esOpenMenu("loginPanel"); return; }
+    openFriends();
+  };
+  $f("frCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText($f("frCode").textContent); $f("frCopy").textContent = "Copied"; setTimeout(() => { $f("frCopy").textContent = "Copy"; }, 1500); } catch (e) {}
+  };
+  $f("frAddBtn").onclick = async () => {
+    $f("frMsg").textContent = "";
+    try {
+      const j = await call("add", { code: $f("frAddIn").value });
+      $f("frAddIn").value = "";
+      $f("frMsg").textContent = j.message || "";
+      refresh();
+    } catch (e) { $f("frMsg").textContent = e.message; }
+  };
+  $f("frAddIn").onkeydown = e => { if (e.key === "Enter") $f("frAddBtn").click(); };
+  $f("frAlerts").onclick = async () => {
+    try { await Notification.requestPermission(); } catch (e) {}
+    renderPanel();
+  };
 })();
 </script>
 </body>
