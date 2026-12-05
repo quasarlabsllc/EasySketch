@@ -123,6 +123,18 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 .tool-icon{padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;min-width:46px}
 .tool-icon.on{outline:3px solid #2f7bff;outline-offset:1px}
 .square-stage{display:grid;grid-template-columns:1fr;gap:10px}
+.acct-bar{margin-top:10px;justify-content:flex-start}
+.acct-av{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:800;font-size:.85rem}
+.acct-box{margin-top:12px;border-top:1px solid var(--edge);padding-top:12px}
+.acct-msg{min-height:1.2em;margin:8px 2px 0}
+.av-pick{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.av-pick.on{border-color:var(--ink)}
+.setrow{display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600;color:var(--ink)}
+.setrow input{width:auto}
+body.hc .card{border:3px solid #000}
+body.hc button{border:2px solid #000}
+body.hc .muted{color:#000}
+body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition:none!important}
 </style>
 </head>
 <body>
@@ -137,6 +149,44 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
       <div><label>Your name</label><input type="text" id="myName" value="Me"></div>
       <div><label>Your language</label>
         <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option></select></div>
+    </div>
+    <div class="row acct-bar">
+      <span id="acctAv" class="acct-av hidden"></span>
+      <span id="acctLine" class="muted">Playing as a guest. Sign in to save your name, avatar and settings.</span>
+      <button id="acctOpenBtn" class="alt fit">Sign in</button>
+      <button id="acctOutBtn" class="alt fit hidden">Log out</button>
+    </div>
+    <div id="acctBox" class="hidden acct-box">
+      <div id="authPanel" class="hidden">
+        <div class="row"><button id="authModeBtn" class="alt fit">I have an account</button></div>
+        <div class="row" style="margin-top:10px"><input type="email" id="authEmail" placeholder="Email" autocomplete="email"></div>
+        <div class="row" style="margin-top:8px"><input type="password" id="authPw" placeholder="Password (8+ characters)" autocomplete="current-password"></div>
+        <div class="row" id="authNameRow" style="margin-top:8px"><input type="text" id="authName" placeholder="Display name (up to 20)" maxlength="20"></div>
+        <div class="row" style="margin-top:10px"><button id="authGo" class="big">Create account</button></div>
+        <div style="margin-top:8px"><button id="forgotOpenBtn" class="alt fit">Forgot password?</button></div>
+        <p id="authMsg" class="muted acct-msg"></p>
+      </div>
+      <div id="forgotPanel" class="hidden">
+        <p class="muted">Enter your email and we'll send a link to choose a new password.</p>
+        <div class="row" style="margin-top:8px"><input type="email" id="forgotEmail" placeholder="Email" autocomplete="email"></div>
+        <div class="row" style="margin-top:10px"><button id="forgotGo" class="big">Send reset link</button><button id="forgotBackBtn" class="alt fit">Back</button></div>
+        <p id="forgotMsg" class="muted acct-msg"></p>
+      </div>
+      <div id="resetPanel" class="hidden">
+        <p class="muted">Choose a new password for your account.</p>
+        <div class="row" style="margin-top:8px"><input type="password" id="resetPw" placeholder="New password (8+ characters)" autocomplete="new-password"></div>
+        <div class="row" style="margin-top:10px"><button id="resetGo" class="big">Set new password</button></div>
+        <p id="resetMsg" class="muted acct-msg"></p>
+      </div>
+      <div id="profilePanel" class="hidden">
+        <label>Avatar</label>
+        <div id="avatarRow" class="row"></div>
+        <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
+        <div class="setrow"><input type="checkbox" id="setHC"> High contrast (stronger borders and text)</div>
+        <div class="setrow"><input type="checkbox" id="setRM"> Reduce motion (no animations)</div>
+        <div class="row" style="margin-top:10px"><button id="profSave" class="big">Save profile</button></div>
+        <p id="profMsg" class="muted acct-msg"></p>
+      </div>
     </div>
   </div>
   <div class="home-grid"><div class="home-col">
@@ -1829,6 +1879,174 @@ $("skipBtn").onclick = () => {
 
 // ---------- start ----------
 renderTiles();
+</script>
+<script>
+(() => {
+  const $a = id => document.getElementById(id);
+  const SETKEY = "es_settings";
+  const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
+  let accUser = null, authMode = "register", selAvatar = "coral", resetToken = "";
+
+  const localSettings = () => { try { return JSON.parse(localStorage.getItem(SETKEY) || "{}"); } catch (e) { return {}; } };
+  const keepLocal = s => { try { localStorage.setItem(SETKEY, JSON.stringify(s)); } catch (e) {} };
+
+  function applySettings(s) {
+    s = s || {};
+    document.body.classList.toggle("hc", !!s.highContrast);
+    document.body.classList.toggle("rm", !!s.reduceMotion);
+  }
+
+  async function api(action, body) {
+    const r = await fetch("/api/account?action=" + action, {
+      method: body ? "POST" : "GET",
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Something went wrong.");
+    return j;
+  }
+
+  function showPanel(which) {
+    ["authPanel", "forgotPanel", "resetPanel", "profilePanel"].forEach(id => $a(id).classList.add("hidden"));
+    $a("acctBox").classList.toggle("hidden", !which);
+    if (which) $a(which).classList.remove("hidden");
+  }
+
+  function renderAccount() {
+    const u = accUser;
+    $a("acctLine").textContent = u ? "Signed in as " + u.name + "." : "Playing as a guest. Sign in to save your name, avatar and settings.";
+    $a("acctOpenBtn").textContent = u ? "Profile" : "Sign in";
+    $a("acctOutBtn").classList.toggle("hidden", !u);
+    const av = $a("acctAv");
+    av.classList.toggle("hidden", !u);
+    if (u) {
+      av.style.background = COLORS[u.avatar] || COLORS.coral;
+      av.textContent = (u.name || "?").charAt(0).toUpperCase();
+    }
+    $a("myName").disabled = !!u;
+    if (u) $a("myName").value = u.name;
+  }
+
+  function buildAvatars(list) {
+    const row = $a("avatarRow");
+    row.innerHTML = "";
+    list.forEach(key => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "av-pick";
+      b.style.background = COLORS[key];
+      b.setAttribute("aria-label", "Avatar " + key);
+      b.dataset.key = key;
+      b.onclick = () => { selAvatar = key; markAvatar(); };
+      row.appendChild(b);
+    });
+  }
+  function markAvatar() {
+    document.querySelectorAll("#avatarRow .av-pick").forEach(b => b.classList.toggle("on", b.dataset.key === selAvatar));
+  }
+
+  function afterLogin(user) {
+    accUser = user;
+    applySettings(user.settings);
+    keepLocal(user.settings || {});
+    selAvatar = user.avatar;
+    markAvatar();
+    $a("profName").value = user.name;
+    $a("setHC").checked = !!(user.settings && user.settings.highContrast);
+    $a("setRM").checked = !!(user.settings && user.settings.reduceMotion);
+    renderAccount();
+    showPanel(null);
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const reg = mode === "register";
+    $a("authNameRow").classList.toggle("hidden", !reg);
+    $a("authGo").textContent = reg ? "Create account" : "Sign in";
+    $a("authModeBtn").textContent = reg ? "I have an account" : "Create an account instead";
+    $a("authMsg").textContent = "";
+  }
+
+  $a("acctOpenBtn").onclick = () => {
+    if (accUser) return showPanel("profilePanel");
+    setAuthMode("register");
+    showPanel("authPanel");
+  };
+  $a("authModeBtn").onclick = () => setAuthMode(authMode === "register" ? "login" : "register");
+
+  $a("authGo").onclick = async () => {
+    $a("authMsg").textContent = "";
+    try {
+      const body = { email: $a("authEmail").value, password: $a("authPw").value };
+      if (authMode === "register") body.name = $a("authName").value;
+      const j = await api(authMode, body);
+      afterLogin(j.user);
+      $a("authPw").value = "";
+    } catch (e) { $a("authMsg").textContent = e.message; }
+  };
+
+  $a("forgotOpenBtn").onclick = () => { $a("forgotEmail").value = $a("authEmail").value; $a("forgotMsg").textContent = ""; showPanel("forgotPanel"); };
+  $a("forgotBackBtn").onclick = () => { setAuthMode(authMode); showPanel("authPanel"); };
+  $a("forgotGo").onclick = async () => {
+    $a("forgotMsg").textContent = "";
+    try {
+      await api("forgot", { email: $a("forgotEmail").value });
+      $a("forgotMsg").textContent = "If that email has an account, a reset link is on its way.";
+    } catch (e) { $a("forgotMsg").textContent = e.message; }
+  };
+
+  $a("resetGo").onclick = async () => {
+    $a("resetMsg").textContent = "";
+    try {
+      const j = await api("reset", { token: resetToken, password: $a("resetPw").value });
+      resetToken = "";
+      afterLogin(j.user);
+    } catch (e) { $a("resetMsg").textContent = e.message; }
+  };
+
+  $a("setHC").onchange = () => { applySettings({ highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked }); };
+  $a("setRM").onchange = () => { applySettings({ highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked }); };
+
+  $a("profSave").onclick = async () => {
+    $a("profMsg").textContent = "";
+    const settings = { highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked };
+    try {
+      const j = await api("profile", { name: $a("profName").value, avatar: selAvatar, settings });
+      afterLogin(j.user);
+      $a("profMsg").textContent = "Saved.";
+    } catch (e) { $a("profMsg").textContent = e.message; }
+  };
+
+  $a("acctOutBtn").onclick = async () => {
+    try { await api("logout", {}); } catch (e) {}
+    accUser = null;
+    applySettings(localSettings());
+    $a("myName").disabled = false;
+    renderAccount();
+    showPanel(null);
+  };
+
+  async function init() {
+    applySettings(localSettings());
+    const token = new URLSearchParams(location.search).get("reset");
+    if (token) {
+      resetToken = token;
+      history.replaceState(null, "", location.pathname);
+    }
+    try {
+      const j = await api("me");
+      buildAvatars(j.avatars || []);
+      if (j.user) afterLogin(j.user);
+      else renderAccount();
+    } catch (e) {
+      buildAvatars([]);
+      renderAccount();
+    }
+    if (resetToken) showPanel("resetPanel");
+  }
+  init();
+})();
 </script>
 </body>
 </html>
