@@ -252,7 +252,7 @@ body.lg .app{zoom:1.12}
   <div class="home-col">
   <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
-    <select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="one">One drawer</option><option value="rotate">Take turns drawing</option></select>
+    <select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select>
     <div id="boardList"></div>
   </div>
 
@@ -279,7 +279,7 @@ body.lg .app{zoom:1.12}
     <button id="howBtn" class="alt big">How to play</button>
     <div id="howBox" class="hidden" style="margin-top:10px">
       <p><b>Same Language:</b> everyone plays in one language. <b>Mixed Language:</b> the drawer sees the word in their language with the translations, and each guesser sees blanks in their own language. <b>Free Draw:</b> doodle with no timer and no points.</p>
-      <p><b>Players:</b> up to 24. In the lobby, choose <b>one drawer</b> for the whole round, or <b>take turns</b>, where the drawer changes after every word, whether it was guessed or skipped.</p>
+      <p><b>Players:</b> up to 24. In the lobby, choose <b>One artist</b> for the whole round, or <b>Pass the pen</b>, where the drawer changes after every word, whether it was guessed or skipped.</p>
       <p><b>Round:</b> 3 minutes. Each word has its own clock, which starts when the word appears. Players share one team score.</p>
       <p><b>Points:</b> each word has a base value from 15 to 45. For the first 10 seconds it's worth full value. From 11 to 60 seconds it drops in a straight line to half value, rounded to the nearest whole point. After 60 seconds it drops by one more point. Points use the guesser's language.</p>
       <p><b>Wrong guesses</b> are free. A guess one letter off (or a swapped pair of letters) shows "close". <b>Skipping</b> a word costs 5 points.</p>
@@ -304,7 +304,7 @@ body.lg .app{zoom:1.12}
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
     <div class="code" id="codeShow"></div>
-    <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One drawer</option><option value="rotate">Take turns drawing</option></select><p id="modeDesc" class="muted"></p></div>
+    <div class="modebar"><label for="modeSel">Mode</label><select id="modeSel"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><p id="modeDesc" class="muted"></p></div>
     <div class="players" id="playersBox"></div>
     <div class="row" style="margin:10px 0 2px"><label style="margin:0">Team name</label></div>
     <input type="text" id="lobbyTeam" maxlength="30" placeholder="Team name" title="This is the name shown on the leaderboard">
