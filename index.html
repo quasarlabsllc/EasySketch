@@ -2547,6 +2547,7 @@ let NS = null, R = null, role = null, code = "", me = getPlayerId(), myName = ""
 let S = null, seqSeen = -1, recvAt = 0, lastWordNo = -1, lastFxId = -1, lastNoticeId = -1;
 let seq = 0;
 let myWordInfo = null;
+let lastWordAsk = 0;
 let helloLoop = null, tickLoop = null, hostLoop = null, clockLoop = null;
 let H = {};
 
@@ -2616,8 +2617,9 @@ async function connect() {
   R = makeRoom("easy-sketch-" + code.toLowerCase());
   R.on("hello", d => { if (role === "host" && d.from !== me) onHello(d); });
   R.on("state", d => { if (role !== "host" && d.from !== me) onState(d); });
+  R.on("needword", d => { if (role === "host" && S && S.phase === "playing" && S.drawerId === d.from && H.drawerMsg) R.emit("word", Object.assign({ from: me, to: d.from }, H.drawerMsg)); });
   R.on("word", d => { if (d.from !== me && d.to === me) onWord(d); });
-  R.on("stroke", d => { if (d.from !== me && S && (S.phase === "free" || d.from === S.drawerId)) enqueueSeg(d); });
+  R.on("stroke", d => { if (d.from !== me && S && (S.phase === "free" || d.from === S.drawerId) && (d.n === undefined || d.n === S.wordNo)) enqueueSeg(d); });
   R.on("undo", d => { if (d.from !== me) { flushQ(); strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
   R.on("clear", d => { if (d.from !== me) clearCanvas(); });
   R.on("restore", d => { if (d.from !== me) { flushQ(); strokes = d.strokes || []; redraw(); } });
@@ -2952,7 +2954,7 @@ function beginWord() {
   S.reveal = null;
   S.phase = "playing";
   S.wordNo++;
-  H.drawerMsg = { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr, dl: langOf(S.drawerId), langs, mode: S.mode };
+  H.drawerMsg = { no: S.wordNo, en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr, dl: langOf(S.drawerId), langs, mode: S.mode };
   if (S.drawerId === me) { myWordInfo = H.drawerMsg; }
   else { R.emit("word", Object.assign({ from: me, to: S.drawerId }, H.drawerMsg)); }
   clearCanvas();
@@ -3089,7 +3091,7 @@ function onState(d) {
   if (S.notice && S.notice.id !== lastNoticeId) { lastNoticeId = S.notice.id; showNotice(S.notice.text); }
   render();
 }
-function onWord(d) { myWordInfo = { en: d.en, pt: d.pt, es: d.es, fr: d.fr, dl: d.dl, langs: d.langs, mode: d.mode }; render(); }
+function onWord(d) { myWordInfo = { no: d.no, en: d.en, pt: d.pt, es: d.es, fr: d.fr, dl: d.dl, langs: d.langs, mode: d.mode }; render(); }
 
 let noticeTimer = null;
 function showNotice(text) {
@@ -3296,7 +3298,9 @@ function render() {
     $("revealBox").innerHTML = "<div class=\"section-title\" style=\"margin:0\">Got it!</div><div class=\"mid\" data-noi18n>" + ["en", ...playerLangs()].filter((l, i, a) => a.indexOf(l) === i).map(l => S.reveal[l]).filter(Boolean).map(esc).join(" · ") + "</div><p class=\"muted\" style=\"margin:6px 0 0\">Next word coming up…</p>";
   }
   if (isDrawer) {
-    const w = myWordInfo;
+    let w = myWordInfo;
+    if (w && w.no !== undefined && S.wordNo !== undefined && w.no !== S.wordNo) w = null; // stale word from before a skip
+    if (!w && phase === "playing" && role !== "host" && Date.now() - lastWordAsk > 1500) { lastWordAsk = Date.now(); R.emit("needword", { from: me }); }
     const pick = (x, l) => textFor(x, l) || "";
     $("dWord").textContent = w ? (pick(w, w.dl) || "…") : "…";
     const others = w && w.mode === "mixed" ? w.langs.filter(l => l !== w.dl) : [];
@@ -3559,7 +3563,7 @@ cv.onpointerdown = e => {
   cv.setPointerCapture(e.pointerId);
   lastPt = pos(e);
   curSid = me + "-" + rand();
-  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: lastPt.x + 0.01, y1: lastPt.y, c: color, w: size, t: Date.now() };
+  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: lastPt.x + 0.01, y1: lastPt.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 };
   drawSeg(seg);
   R.emit("stroke", seg);
 };
@@ -3568,12 +3572,12 @@ cv.onpointermove = e => {
     const p = pos(e);
     lineMode.end = p;
     ctx.putImageData(lineMode.base, 0, 0);
-    paint({ x0: lineMode.start.x, y0: lineMode.start.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now() });
+    paint({ x0: lineMode.start.x, y0: lineMode.start.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 });
     return;
   }
   if (!drawing || !canDraw()) return;
   const p = pos(e);
-  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now() };
+  const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 };
   drawSeg(seg);
   R.emit("stroke", seg);
   lastPt = p;
@@ -3585,7 +3589,7 @@ cv.onpointerup = cv.onpointercancel = () => {
   lineMode = null;
   ctx.putImageData(m.base, 0, 0);
   const end = m.end || m.start;
-  const seg = { from: me, sid: m.sid, x0: m.start.x, y0: m.start.y, x1: end.x, y1: end.y, c: color, w: size, t: Date.now() };
+  const seg = { from: me, sid: m.sid, x0: m.start.x, y0: m.start.y, x1: end.x, y1: end.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 };
   drawSeg(seg);
   R.emit("stroke", seg);
 };
