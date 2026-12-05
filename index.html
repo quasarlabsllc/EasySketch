@@ -81,6 +81,11 @@ body.wide .log{left:14px;transform:none;width:300px}
 .lb{display:flex;flex-direction:column;gap:2px}
 .lb-row{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 56px 56px;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;font-size:.92rem}
 .lb-row + .lb-row{border-top:1px solid #f0e6cc}
+.lb-item summary{list-style:none;cursor:pointer;border-radius:12px}
+.lb-item summary::-webkit-details-marker{display:none}
+.lb-item[open] summary{background:var(--tile)}
+.lb-item + .lb-item summary{border-top:1px solid #f0e6cc}
+.lb-players{padding:2px 8px 8px 40px;font-size:.85rem;color:var(--ink2);font-weight:600}
 .lb-head{font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:var(--ink2);font-weight:800;border-top:0}
 .lb-rank{width:24px;height:24px;border-radius:50%;background:var(--tile);display:grid;place-items:center;font-weight:900;font-size:.78rem;color:var(--ink2)}
 .lb-rank.r1{background:#ffd54a;color:#5a4300}
@@ -266,6 +271,8 @@ body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition
     <div class="muted">Room code</div>
     <div class="code" id="codeShow"></div>
     <div class="players" id="playersBox"></div>
+    <div class="row" style="margin:10px 0 2px"><label style="margin:0">Team name</label></div>
+    <input type="text" id="lobbyTeam" maxlength="30" placeholder="Team name" title="This is the name shown on the leaderboard">
     <p id="modeLine" class="muted"></p>
     <p id="lobbyText" class="muted"></p>
     <div id="hostCtl">
@@ -1024,7 +1031,7 @@ $("createBtn").onclick = async () => {
     code = Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join("");
     if (!await connect()) return;
     S = {
-      hostId: me, players: [{ id: me, name: myName, lang: myLang }],
+      hostId: me, players: [{ id: me, name: myName, lang: myLang }], teamName: "Team " + myName,
       mode: "same", sameLang: myLang, phase: "lobby", score: 0, words: 0, log: [], scores: {}, turnMode: "one", drawers: [me],
       drawerId: me, roundLeft: 180, wordAge: 0, wordNo: 0, masks: {}, letters: {}, wordVals: {},
       reveal: null, fx: null, ranked: true, notice: null, seq: 0
@@ -1548,6 +1555,8 @@ function render() {
       : "Waiting for the host to start…";
     $("hostCtl").classList.toggle("hidden", !isHost);
     $("startBtn").disabled = !canStart;
+    $("lobbyTeam").disabled = !isHost;
+    if (document.activeElement !== $("lobbyTeam")) $("lobbyTeam").value = S.teamName || "";
     return;
   }
 
@@ -1569,7 +1578,7 @@ function render() {
       : "Casual game (custom lists used): not on the leaderboard.";
     $("saveRow").classList.toggle("hidden", !isHost);
     $("saveScoreBtn").disabled = !S.ranked || savedThisRound;
-    if (isHost && !$("teamIn").value) $("teamIn").value = ("Team " + (S.players[0] ? S.players[0].name : "")).slice(0, 30);
+    if (isHost && !$("teamIn").value) $("teamIn").value = (S.teamName || "Team").slice(0, 30);
     $("againBtn").classList.toggle("hidden", !isHost);
     renderLog();
     return;
@@ -1650,6 +1659,12 @@ function renderLog() {
 let savedThisRound = false;
 $("boardBtn").onclick = loadBoard;
 $("saveScoreBtn").onclick = saveScore;
+$("lobbyTeam").onchange = () => {
+  if (role !== "host" || !S) return;
+  S.teamName = $("lobbyTeam").value.trim().slice(0, 30) || ("Team " + myName);
+  broadcast();
+  render();
+};
 async function loadBoard() {
   const list = $("boardList");
   list.innerHTML = "<li>Loading…</li>";
@@ -1659,7 +1674,8 @@ async function loadBoard() {
     if (!r.ok) throw new Error(j.error || "failed");
     const rows = j.rows.slice(0, 10).map((x, k) => {
       const cls = k < 3 ? " r" + (k + 1) : "";
-      return "<div class=\"lb-row\"><span class=\"lb-rank" + cls + "\">" + (k + 1) + "</span><span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></div>";
+      const names = String(x.players || "").split(" + ").filter(Boolean).map(esc).join(" · ");
+      return "<details class=\"lb-item\"><summary class=\"lb-row\"><span class=\"lb-rank" + cls + "\">" + (k + 1) + "</span><span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>";
     }).join("");
     list.innerHTML = j.rows.length
       ? "<div class=\"lb\"><div class=\"lb-row lb-head\"><span></span><span>Team</span><span class=\"lb-num\">Points</span><span class=\"lb-num\">Words</span><span class=\"lb-num\">Skips</span></div>" + rows + "</div>"
