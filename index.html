@@ -74,6 +74,7 @@ body.wide .log{left:14px;transform:none;width:300px}
   .app{max-width:1180px}
   .home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:0 22px;align-items:start}
   .home-col .card:first-child{margin-top:12px}
+  .topbar{margin-bottom:0}
 }
 .lb{display:flex;flex-direction:column;gap:2px}
 .lb-row{display:grid;grid-template-columns:28px minmax(0,1fr) 64px 56px 56px;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;font-size:.92rem}
@@ -129,15 +130,14 @@ canvas{background:#fff;border-radius:18px;width:100%;touch-action:none;cursor:cr
 
 <!-- HOME -->
 <div id="setup">
-  <div class="home-grid"><div class="home-col">
-  <div class="card">
+  <div class="card topbar">
     <div class="row">
       <div><label>Your name</label><input type="text" id="myName" value="Me"></div>
       <div><label>Your language</label>
         <select id="myLang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option></select></div>
     </div>
   </div>
-
+  <div class="home-grid"><div class="home-col">
   <div class="card">
     <div class="section-title">Play with a partner</div>
     <button class="big" id="createBtn">Create room</button>
@@ -1605,7 +1605,7 @@ async function loadBoard() {
     const r = await fetch("/api/scores");
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
-    const rows = j.rows.map((x, k) => {
+    const rows = j.rows.slice(0, 10).map((x, k) => {
       const cls = k < 3 ? " r" + (k + 1) : "";
       return "<div class=\"lb-row\"><span class=\"lb-rank" + cls + "\">" + (k + 1) + "</span><span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></div>";
     }).join("");
