@@ -179,8 +179,7 @@ body.hc .muted{color:#000}
 #mask{display:flex;flex-wrap:nowrap;gap:.14em;letter-spacing:0;white-space:nowrap}
 #mask .mk{display:inline-block;min-width:.62em;text-align:center}
 #mask .mk.sp{min-width:.7em}
-.appbar.lobbyBar .stat{display:none}
-.appbar.lobbyBar{justify-content:space-between}
+.appbar .stat .badge{margin-left:6px;vertical-align:middle}
 #playersBox .player{cursor:pointer;user-select:none}
 .acct-pill{position:relative}
 #bellBtn{padding:8px 12px}
@@ -2897,6 +2896,7 @@ $("endFreeBtn").onclick = () => {
 };
 $("againBtn").onclick = () => {
   if (role !== "host") return;
+  S.last = S.final ? { score: S.final.score, words: S.final.words, skips: S.final.skips, rank: S.ranked && S.result ? S.result.rank : 0 } : null;
   S.phase = "lobby"; S.score = 0; S.lobbyReady = {}; applyAutoMode();
   broadcast(); render();
 };
@@ -3252,8 +3252,16 @@ function render() {
   $("readyPanel").classList.toggle("hidden", phase !== "ready");
   $("overBox").classList.toggle("hidden", phase !== "over");
   $("logBox").classList.toggle("hidden", !(phase === "playing" || phase === "reveal"));
-  $("scoreLine").textContent = phase === "free" ? "–" : String(S.score || 0);
-  $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
+  if (phase === "lobby") {
+    // Before the first game these are zeros; after a game they keep that game's result and its leaderboard tag.
+    const L = S.last || { score: 0, words: 0, skips: 0, rank: 0 };
+    const tag = L.rank === 1 ? "WR" : L.rank > 0 && L.rank <= 5 ? "Top 5" : L.rank > 0 && L.rank <= 10 ? "Top 10" : "";
+    $("scoreLine").innerHTML = String(L.score) + (tag ? "<span class=\"badge " + (tag === "WR" ? "wr" : "top") + "\">" + tag + "</span>" : "");
+    $("wsLine").textContent = L.words + " · " + L.skips;
+  } else {
+    $("scoreLine").textContent = phase === "free" ? "–" : String(S.score || 0);
+    $("wsLine").textContent = phase === "free" ? "–" : (S.words || 0) + " · " + (S.skips || 0);
+  }
   $("topInfo").textContent = phase === "free" ? "Free Draw" : (phase === "lobby" ? "Lobby" : (MODE_NAME[S.mode] || ""));
   $("appbar").classList.toggle("lobbyBar", phase === "lobby");
   {
