@@ -180,6 +180,23 @@ body.hc .muted{color:#000}
 #mask .mk{display:inline-block;min-width:.62em;text-align:center}
 #mask .mk.sp{min-width:.7em}
 .appbar .stat .badge{margin-left:6px;vertical-align:middle}
+@media (max-width:520px){
+.appbar{padding:8px 8px;gap:4px}
+.appbar .stat b{font-size:1.05rem}
+.appbar .stat span{font-size:.56rem;letter-spacing:0}
+.appbar .stat .badge{margin-left:3px;font-size:.6rem;padding:1px 6px}
+.appbar .pill{font-size:.7rem;padding:3px 8px}
+.appbar .tool-small{padding:6px 9px;font-size:.72rem;flex-shrink:0}
+.report-fab{background:var(--bg);border-radius:8px;padding:3px 7px;bottom:6px}
+}
+@media (max-width:420px){
+.appbar{padding:6px 6px;gap:2px}
+.appbar .stat b{font-size:.95rem}
+.appbar .stat span{font-size:.5rem}
+.appbar .pill{font-size:.62rem;padding:2px 6px}
+.appbar .tool-small{padding:5px 7px;font-size:.66rem}
+#roomBell svg{width:16px;height:16px}
+}
 #playersBox .player{cursor:pointer;user-select:none}
 .acct-pill{position:relative}
 #bellBtn{padding:8px 12px}
