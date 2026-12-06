@@ -445,7 +445,7 @@ body.rm #bellBtn.ring svg{animation:none}
   <!-- lobby -->
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
-    <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div>
+    <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="alt fit" id="shareBtn" type="button">Share link</button><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div></div>
     <div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><div class="muted">Word lists</div><button class="alt fit" id="hostLockBtn" type="button" style="padding:4px 12px;font-size:.8rem">Host decides</button></div>
     <div id="lobbyTiles" class="tiles"></div>
     <p id="lobbyLists" class="muted" style="margin:2px 0 6px"></p>
@@ -3866,6 +3866,8 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Share link", "Compartilhar link", "Compartir enlace", "Partager le lien"],
+    ["Link copied", "Link copiado", "Enlace copiado", "Lien copié"],
     ["Delete account", "Excluir conta", "Eliminar cuenta", "Supprimer le compte"],
     ["Delete my account", "Excluir minha conta", "Eliminar mi cuenta", "Supprimer mon compte"],
     ["This permanently deletes your account, friends, picture, palette and records. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.", "Isso exclui permanentemente sua conta, amigos, foto, paleta e recordes. As entradas do ranking permanecem, mas não ficam mais ligadas a você. Não dá para desfazer.", "Esto elimina para siempre tu cuenta, amigos, foto, paleta y récords. Las entradas del ranking se quedan, pero ya no estarán vinculadas a ti. No se puede deshacer.", "Cela supprime définitivement votre compte, vos amis, votre photo, votre palette et vos records. Les entrées du classement restent, mais ne sont plus liées à vous. Impossible d'annuler."],
@@ -4814,6 +4816,35 @@ renderTiles();
     try { await Notification.requestPermission(); } catch (e) {}
     renderPanel();
   };
+})();
+</script>
+<script>
+// Share a link that opens this room: the Android app and the website both open it and join.
+(function () {
+  const g = id => document.getElementById(id);
+  g("shareBtn").onclick = async () => {
+    const code = (g("codeShow").textContent || "").trim();
+    if (!code) return;
+    const url = location.origin + "/?join=" + encodeURIComponent(code);
+    try {
+      if (navigator.share) { await navigator.share({ title: "Easy Sketch", text: "Join my Easy Sketch room!", url }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); g("shareBtn").textContent = "Link copied"; setTimeout(() => { g("shareBtn").textContent = "Share link"; }, 1800); } catch (e) { prompt("Copy this link", url); }
+  };
+  // Opening a link with ?join=CODE fills the code in and joins as soon as the player is ready.
+  let join = null;
+  try { join = new URLSearchParams(location.search).get("join"); } catch (e) {}
+  if (join && /^[A-Za-z0-9]{3,8}$/.test(join)) {
+    history.replaceState(null, "", location.pathname);
+    let tries = 0;
+    const t = setInterval(() => {
+      tries++;
+      const modalOpen = !g("modal").classList.contains("hidden");
+      if (!g("setup").classList.contains("hidden") && !modalOpen && g("myName").value.trim()) {
+        clearInterval(t); g("codeIn").value = join.toUpperCase(); g("joinBtn").click();
+      } else if (tries > 300) clearInterval(t);
+    }, 400);
+  }
 })();
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>

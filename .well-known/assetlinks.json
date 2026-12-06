@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.quasarlabs.easysketch",
+      "sha256_cert_fingerprints": [
+        "FD:B5:11:D0:9C:78:B9:FB:10:E5:06:AB:FC:32:C9:A7:C2:A1:48:98:2E:12:F8:FA:8A:87:34:D6:E4:EB:BF:5B"
+      ]
+    }
+  }
+]
