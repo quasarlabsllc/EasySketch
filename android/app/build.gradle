@@ -18,8 +18,8 @@ android {
         minSdk 23
         targetSdk 36
         // Play needs every upload to have a higher versionCode; the build number counts up on its own.
-        versionCode (System.getenv('VERSION_CODE') ?: '1').toInteger()
-        versionName System.getenv('VERSION_NAME') ?: '1.0.0'
+        versionCode = Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
+        versionName = System.getenv('VERSION_NAME') ?: '1.0.0'
     }
 
     signingConfigs {

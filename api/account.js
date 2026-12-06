@@ -305,6 +305,23 @@ module.exports = async (req, res) => {
       return res.status(200).json({ user: publicUser(u[0]) });
     }
 
+    if (action === "delete") {
+      // Deletes the account and everything tied to it. Needs the password again, so a borrowed
+      // phone or an open tab can't remove someone's account.
+      const u = await currentUser(q, req);
+      if (!u) return res.status(401).json({ error: "Sign in first." });
+      if (!checkPassword(String(b.password || ""), u.password_hash)) return res.status(403).json({ error: "That password is not right." });
+      await q`DELETE FROM easysketch_sessions WHERE user_id = ${u.id}`;
+      await q`DELETE FROM easysketch_resets WHERE user_id = ${u.id}`;
+      // These two tables are created by other endpoints the first time they are used, so they may not exist yet.
+      const ifTable = async run => { try { await run(); } catch (e) { if (!/does not exist/i.test(String(e.message))) throw e; } };
+      await ifTable(() => q`DELETE FROM easysketch_score_players WHERE user_id = ${u.id}`);
+      await ifTable(() => q`UPDATE easysketch_reports SET user_id = NULL, user_email = NULL WHERE user_id = ${u.id}`);
+      await q`DELETE FROM easysketch_users WHERE id = ${u.id}`;   // friends and invites go with it
+      setSessionCookie(res, "", 0);
+      return res.status(200).json({ ok: true });
+    }
+
     if (action === "avatar") {
       const u = await currentUser(q, req);
       if (!u) return res.status(401).json({ error: "Sign in first." });

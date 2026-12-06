@@ -312,6 +312,14 @@ body.rm #bellBtn.ring svg{animation:none}
       <p id="profMsg" class="muted acct-msg"></p>
       <div id="profStats" class="muted"></div>
       <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
+      <p style="margin:10px 0 0;text-align:center"><a href="#" id="delOpen" class="muted" style="font-size:.8rem">Delete my account</a></p>
+    </div>
+    <div id="deletePanel" class="hidden">
+      <div class="section-title">Delete account</div>
+      <p class="muted">This permanently deletes your account, friends, picture, palette and records. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.</p>
+      <div class="stack"><input type="password" id="delPw" placeholder="Your password" autocomplete="current-password"></div>
+      <p id="delMsg" class="muted acct-msg"></p>
+      <div class="row"><button id="delGo" class="fit" type="button" style="background:#c0392b;color:#fff">Delete my account</button><button id="delCancel" class="alt fit" type="button">Cancel</button></div>
     </div>
     <div id="reportPanel" class="hidden">
       <div class="section-title">Report a problem</div>
@@ -3855,6 +3863,10 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Delete account", "Excluir conta", "Eliminar cuenta", "Supprimer le compte"],
+    ["Delete my account", "Excluir minha conta", "Eliminar mi cuenta", "Supprimer mon compte"],
+    ["This permanently deletes your account, friends, picture, palette and records. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.", "Isso exclui permanentemente sua conta, amigos, foto, paleta e recordes. As entradas do ranking permanecem, mas não ficam mais ligadas a você. Não dá para desfazer.", "Esto elimina para siempre tu cuenta, amigos, foto, paleta y récords. Las entradas del ranking se quedan, pero ya no estarán vinculadas a ti. No se puede deshacer.", "Cela supprime définitivement votre compte, vos amis, votre photo, votre palette et vos records. Les entrées du classement restent, mais ne sont plus liées à vous. Impossible d'annuler."],
+    ["Your password", "Sua senha", "Tu contraseña", "Votre mot de passe"],
     ["Crop your picture", "Recorte sua foto", "Recorta tu foto", "Recadrez votre photo"],
     ["Drag the picture to move it. Use the slider to zoom. The circle is what others will see.", "Arraste a foto para movê-la. Use o controle para ampliar. O círculo é o que os outros verão.", "Arrastra la foto para moverla. Usa el control para acercar. El círculo es lo que verán los demás.", "Faites glisser la photo pour la déplacer. Utilisez le curseur pour zoomer. Le cercle est ce que les autres verront."],
     ["Apply", "Aplicar", "Aplicar", "Appliquer"],
@@ -4225,7 +4237,7 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
-  const PANELS = ["cropPanel", "reportPanel", "welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
+  const PANELS = ["deletePanel", "cropPanel", "reportPanel", "welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
   const LOCKED = ["welcomePanel", "resetPanel"];
   let accUser = null, selAvatar = "coral", resetToken = "", current = null;
 
@@ -4558,6 +4570,17 @@ renderTiles();
     renderAccount();
     openMenu("welcomePanel");
   };
+
+  $a("delOpen").onclick = e => { e.preventDefault(); $a("delPw").value = ""; $a("delMsg").textContent = ""; openMenu("deletePanel"); };
+  $a("delCancel").onclick = () => openMenu("profilePanel");
+  $a("delGo").onclick = guard("delMsg", async () => {
+    await api("delete", { password: $a("delPw").value });
+    accUser = null;
+    try { sessionStorage.setItem("es_guest", "1"); } catch (e) {}
+    applySettings(localSettings());
+    renderAccount();
+    closeMenu();
+  });
 
   async function init() {
     applySettings(localSettings());
