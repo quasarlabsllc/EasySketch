@@ -299,6 +299,14 @@ body.rm #bellBtn.ring svg{animation:none}
       <p id="repOut" class="muted acct-msg"></p>
       <div class="row"><button id="repSend" class="fit" type="button">Send report</button><button class="alt fit mClose">Close</button></div>
     </div>
+    <div id="cropPanel" class="hidden">
+      <div class="section-title">Crop your picture</div>
+      <p class="muted">Drag the picture to move it. Use the slider to zoom. The circle is what others will see.</p>
+      <canvas id="cropCv" width="280" height="280" style="display:block;margin:6px auto;border-radius:16px;touch-action:none;cursor:grab;max-width:100%"></canvas>
+      <input type="range" id="cropZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom" style="width:100%">
+      <p id="cropMsg" class="muted acct-msg"></p>
+      <div class="row"><button id="cropOk" class="fit" type="button">Apply</button><button id="cropCancel" class="alt fit" type="button">Cancel</button></div>
+    </div>
     <div id="notifPanel" class="hidden">
       <div class="section-title">Notifications</div>
       <div id="ntList"></div>
@@ -3815,6 +3823,9 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Crop your picture", "Recorte sua foto", "Recorta tu foto", "Recadrez votre photo"],
+    ["Drag the picture to move it. Use the slider to zoom. The circle is what others will see.", "Arraste a foto para movê-la. Use o controle para ampliar. O círculo é o que os outros verão.", "Arrastra la foto para moverla. Usa el control para acercar. El círculo es lo que verán los demás.", "Faites glisser la photo pour la déplacer. Utilisez le curseur pour zoomer. Le cercle est ce que les autres verront."],
+    ["Apply", "Aplicar", "Aplicar", "Appliquer"],
     ["Already have an account?", "Já tem uma conta?", "¿Ya tienes una cuenta?", "Vous avez déjà un compte ?"],
     ["New here?", "Primeira vez aqui?", "¿Eres nuevo?", "Nouveau ici ?"],
     ["Picture", "Foto", "Foto", "Photo"],
@@ -4182,7 +4193,7 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
-  const PANELS = ["reportPanel", "welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
+  const PANELS = ["cropPanel", "reportPanel", "welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
   const LOCKED = ["welcomePanel", "resetPanel"];
   let accUser = null, selAvatar = "coral", resetToken = "", current = null;
 
@@ -4305,32 +4316,85 @@ renderTiles();
     m.textContent = !u ? "" : u.picStatus === "pending" ? "Your picture is waiting for review. Only you can see it for now."
       : u.picStatus === "rejected" ? "That picture was not approved. Try a different one." : "";
   }
-  function shrink(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file), im = new Image();
-      im.onload = () => {
-        const n = 160, c = document.createElement("canvas");
-        c.width = c.height = n;
-        const side = Math.min(im.width, im.height);
-        c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, n, n);
-        URL.revokeObjectURL(url);
-        resolve(c.toDataURL("image/jpeg", 0.82));
-      };
-      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file is not a picture.")); };
-      im.src = url;
-    });
+  // Cropper: the picture sits under a circular window. Drag to move, slider or wheel to zoom.
+  const CV = 280;
+  const crop = { img: null, base: 1, zoom: 1, x: 0, y: 0 };
+  function clampCrop() {
+    const sc = crop.base * crop.zoom, w = crop.img.width * sc, h = crop.img.height * sc;
+    // The picture must always cover the whole circle (it spans 6 to CV - 6 on both axes).
+    crop.x = Math.min(6, Math.max(CV - 6 - w, crop.x));
+    crop.y = Math.min(6, Math.max(CV - 6 - h, crop.y));
   }
+  function drawCrop() {
+    const c = $a("cropCv").getContext("2d"), sc = crop.base * crop.zoom;
+    c.clearRect(0, 0, CV, CV);
+    c.fillStyle = "#fff"; c.fillRect(0, 0, CV, CV);
+    c.drawImage(crop.img, crop.x, crop.y, crop.img.width * sc, crop.img.height * sc);
+    c.save();
+    c.fillStyle = "rgba(20,22,40,.62)";
+    c.beginPath(); c.rect(0, 0, CV, CV); c.arc(CV / 2, CV / 2, CV / 2 - 6, 0, Math.PI * 2, true); c.fill("evenodd");
+    c.restore();
+    c.strokeStyle = "#fff"; c.lineWidth = 3;
+    c.beginPath(); c.arc(CV / 2, CV / 2, CV / 2 - 6, 0, Math.PI * 2); c.stroke();
+  }
+  function setZoom(z) {
+    const old = crop.base * crop.zoom;
+    crop.zoom = Math.min(4, Math.max(1, z));
+    const k = (crop.base * crop.zoom) / old, mid = CV / 2;
+    crop.x = mid - (mid - crop.x) * k; crop.y = mid - (mid - crop.y) * k;
+    clampCrop(); $a("cropZoom").value = crop.zoom; drawCrop();
+  }
+  function openCrop(file) {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      crop.img = im;
+      crop.base = (CV - 12) / Math.min(im.width, im.height);   // smallest size that still fills the circle
+      crop.zoom = 1;
+      crop.x = (CV - im.width * crop.base) / 2; crop.y = (CV - im.height * crop.base) / 2;
+      $a("cropMsg").textContent = ""; $a("cropZoom").value = 1;
+      openMenu("cropPanel"); drawCrop();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); $a("picMsg").textContent = "That file is not a picture."; };
+    im.src = url;
+  }
+  (() => {
+    const cv = $a("cropCv"); let drag = null;
+    cv.onpointerdown = e => { drag = { px: e.clientX, py: e.clientY, x: crop.x, y: crop.y }; cv.setPointerCapture(e.pointerId); cv.style.cursor = "grabbing"; };
+    cv.onpointermove = e => {
+      if (!drag) return;
+      const k = CV / cv.getBoundingClientRect().width;
+      crop.x = drag.x + (e.clientX - drag.px) * k; crop.y = drag.y + (e.clientY - drag.py) * k;
+      clampCrop(); drawCrop();
+    };
+    cv.onpointerup = cv.onpointercancel = () => { drag = null; cv.style.cursor = "grab"; };
+    cv.onwheel = e => { e.preventDefault(); setZoom(crop.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); };
+    $a("cropZoom").oninput = e => setZoom(+e.target.value);
+  })();
+  // The circle (radius CV/2 - 6, centred) becomes the whole 160 px picture.
+  function cropResult() {
+    const n = 160, out = document.createElement("canvas"), r = CV / 2 - 6, sc = crop.base * crop.zoom;
+    out.width = out.height = n;
+    const g = out.getContext("2d"), k = n / (2 * r);
+    g.fillStyle = "#fff"; g.fillRect(0, 0, n, n);
+    g.drawImage(crop.img, (crop.x - (CV / 2 - r)) * k, (crop.y - (CV / 2 - r)) * k, crop.img.width * sc * k, crop.img.height * sc * k);
+    return out.toDataURL("image/jpeg", 0.85);
+  }
+  $a("cropCancel").onclick = () => openMenu("profilePanel");
+  $a("cropOk").onclick = async () => {
+    const image = cropResult();
+    openMenu("profilePanel");
+    $a("picMsg").textContent = "Checking your picture…";
+    try {
+      const j = await api("avatar", { image });
+      accUser = j.user; renderAccount();
+    } catch (e) { $a("picMsg").textContent = e.message; }
+  };
   $a("picBtn").onclick = () => $a("picFile").click();
-  $a("picFile").onchange = async () => {
+  $a("picFile").onchange = () => {
     const f = $a("picFile").files[0];
     $a("picFile").value = "";
-    if (!f) return;
-    const m = $a("picMsg");
-    m.textContent = "Checking your picture…";
-    try {
-      const j = await api("avatar", { image: await shrink(f) });
-      accUser = j.user; renderAccount();
-    } catch (e) { m.textContent = e.message; }
+    if (f) openCrop(f);
   };
   $a("picDel").onclick = async () => {
     try { accUser = (await api("avatar", { remove: true })).user; renderAccount(); } catch (e) { $a("picMsg").textContent = e.message; }
