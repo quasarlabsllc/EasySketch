@@ -277,6 +277,7 @@ body.rm #bellBtn.ring svg{animation:none}
       <label>Avatar</label>
       <div id="avatarRow" class="row"></div>
       <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
+      <div style="margin-top:10px"><label>Your drawing colors</label><div id="palRow" class="row" style="gap:6px"></div><button id="palReset" class="alt fit" type="button" style="margin-top:6px">Reset colors</button></div>
       <p id="profMsg" class="muted acct-msg"></p>
       <div id="profStats" class="muted"></div>
       <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
@@ -3512,7 +3513,8 @@ ctx.lineCap = "round";
 ctx.lineJoin = "round";
 let drawing = false, lastPt = null, color = "#000000", size = 8, curSid = null, pickMode = false;
 let strokes = [];
-const PALETTE = ["#000000", "#ffffff", "#888888", "#8b5a2b", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"];
+const DEFAULT_PALETTE = ["#000000", "#ffffff", "#888888", "#8b5a2b", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"];
+let PALETTE = DEFAULT_PALETTE.slice();
 function pos(e) {
   const r = cv.getBoundingClientRect();
   return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height };
@@ -3652,18 +3654,32 @@ cv.onpointerup = cv.onpointercancel = () => {
   R.emit("stroke", seg);
 };
 
-PALETTE.forEach((c, i) => {
-  const s = document.createElement("span");
-  s.className = "swatch" + (i === 0 ? " sel" : "");
-  s.style.background = c;
-  s.style.border = c === "#ffffff" ? "2px solid #c5cde3" : "2px solid #fff";
-  s.onclick = () => {
-    color = c;
-    document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
-    s.classList.add("sel");
-  };
-  $("swatches").append(s);
-});
+function buildSwatches() {
+  $("swatches").innerHTML = "";
+  PALETTE.forEach(c => {
+    const sw = document.createElement("span");
+    sw.className = "swatch" + (c === color ? " sel" : "");
+    sw.style.background = c;
+    sw.style.border = c === "#ffffff" ? "2px solid #c5cde3" : "2px solid #fff";
+    sw.onclick = () => {
+      color = c;
+      document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
+      sw.classList.add("sel");
+    };
+    $("swatches").append(sw);
+  });
+}
+buildSwatches();
+// Players can change these ten colors in their profile; the account script calls this.
+window.esPalette = {
+  def: DEFAULT_PALETTE.slice(),
+  get: () => PALETTE.slice(),
+  set: arr => {
+    if (!Array.isArray(arr) || arr.length !== 10 || !arr.every(c => /^#[0-9a-f]{6}$/i.test(c))) return;
+    PALETTE = arr.map(c => c.toLowerCase());
+    buildSwatches();
+  }
+};
 $("customColor").oninput = e => { color = e.target.value; document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel")); };
 document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
   size = +b.dataset.size;
@@ -3785,6 +3801,8 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Your drawing colors", "Suas cores de desenho", "Tus colores de dibujo", "Vos couleurs de dessin"],
+    ["Reset colors", "Restaurar cores", "Restablecer colores", "Réinitialiser les couleurs"],
     ["away", "ausente", "ausente", "absent"],
     ["Report a problem", "Relatar um problema", "Reportar un problema", "Signaler un problème"],
     ["Tell us what went wrong. We attach the last few guesses and the game settings so we can find it.", "Conte o que deu errado. Anexamos os últimos palpites e as configurações do jogo para encontrarmos o problema.", "Cuéntanos qué salió mal. Adjuntamos los últimos intentos y los ajustes del juego para encontrarlo.", "Dites-nous ce qui s'est mal passé. Nous joignons les dernières réponses et les réglages de la partie pour trouver le problème."],
@@ -4147,8 +4165,39 @@ renderTiles();
   const keepLocal = s => { try { localStorage.setItem(SETKEY, JSON.stringify(s)); } catch (e) {} };
   const boxSettings = () => ({ highContrast: $a("setHC").checked, reduceMotion: $a("setRM").checked, largeText: $a("setLG").checked, lang: $a("myLang").value });
 
+  const PALKEY = "es_palette";
+  let pal = window.esPalette.get();
+  function buildPalette() {
+    const row = $a("palRow");
+    row.innerHTML = "";
+    pal.forEach((c, i) => {
+      const inp = document.createElement("input");
+      inp.type = "color";
+      inp.value = c;
+      inp.setAttribute("aria-label", "Color " + (i + 1));
+      inp.style.cssText = "width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer";
+      inp.onchange = () => { pal[i] = inp.value; usePalette(); };
+      row.appendChild(inp);
+    });
+  }
+  function usePalette() {
+    window.esPalette.set(pal);
+    try { localStorage.setItem(PALKEY, JSON.stringify(pal)); } catch (e) {}
+    if (accUser) api("profile", { settings: Object.assign({}, boxSettings(), { palette: pal }) }).then(j => { accUser = j.user; }).catch(() => {});
+  }
+  function loadPalette(arr) {
+    if (!Array.isArray(arr)) return;
+    window.esPalette.set(arr);
+    pal = window.esPalette.get();
+    buildPalette();
+  }
+  try { loadPalette(JSON.parse(localStorage.getItem(PALKEY) || "null")); } catch (e) {}
+  buildPalette();
+  $a("palReset").onclick = () => { pal = window.esPalette.def.slice(); buildPalette(); usePalette(); };
+
   function applySettings(s) {
     s = s || {};
+    if (s.palette) loadPalette(s.palette);
     document.body.classList.toggle("hc", !!s.highContrast);
     document.body.classList.toggle("rm", !!s.reduceMotion);
     document.body.classList.toggle("lg", !!s.largeText);

@@ -115,9 +115,20 @@ function cleanPassword(v) {
   return p.length >= 8 && p.length <= 200 ? p : null;
 }
 
-function cleanSettings(v) {
+// Ten drawing colors, each "#rrggbb". Anything else is dropped.
+function cleanPalette(v) {
+  if (!Array.isArray(v) || v.length !== 10) return null;
+  const out = v.map(c => String(c || "").toLowerCase());
+  return out.every(c => /^#[0-9a-f]{6}$/.test(c)) ? out : null;
+}
+
+function cleanSettings(v, prev) {
   const s = v && typeof v === "object" ? v : {};
-  return { highContrast: !!s.highContrast, reduceMotion: !!s.reduceMotion, largeText: !!s.largeText, lang: ["en", "pt", "es", "fr"].includes(s.lang) ? s.lang : "en" };
+  const out = { highContrast: !!s.highContrast, reduceMotion: !!s.reduceMotion, largeText: !!s.largeText, lang: ["en", "pt", "es", "fr"].includes(s.lang) ? s.lang : "en" };
+  // A settings save that doesn't mention the palette keeps the one already stored.
+  const pal = s.palette !== undefined ? cleanPalette(s.palette) : cleanPalette(prev && prev.palette);
+  if (pal) out.palette = pal;
+  return out;
 }
 
 async function sendEmail(to, subject, html, text) {
@@ -232,7 +243,7 @@ module.exports = async (req, res) => {
       const name = b.name !== undefined ? cleanName(b.name) : u.name;
       if (!name) return res.status(400).json({ error: "Enter a display name (up to 20 characters)." });
       const avatar = AVATARS.includes(b.avatar) ? b.avatar : u.avatar;
-      const settings = b.settings !== undefined ? cleanSettings(b.settings) : (u.settings || {});
+      const settings = b.settings !== undefined ? cleanSettings(b.settings, u.settings) : (u.settings || {});
       const rows = await q`UPDATE easysketch_users SET name = ${name}, avatar = ${avatar}, settings = ${JSON.stringify(settings)}::jsonb
         WHERE id = ${u.id} RETURNING *`;
       return res.status(200).json({ user: publicUser(rows[0]) });
