@@ -273,6 +273,7 @@ body.rm #bellBtn.ring svg{animation:none}
       <div id="avatarRow" class="row"></div>
       <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
       <p id="profMsg" class="muted acct-msg"></p>
+      <div id="profStats" class="muted"></div>
       <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
     </div>
     <div id="notifPanel" class="hidden">
@@ -3405,9 +3406,25 @@ async function loadBoard() {
     list.innerHTML = "<p class=\"muted\">Couldn't load the leaderboard: " + esc(e.message) + "</p>";
   }
 }
+// Every signed-in player links their own account to the saved game, so records follow the person, not the team name.
+const claimed = {};
+async function maybeClaim() {
+  const r = S && S.result;
+  if (!r || !r.id || !window.esUser || claimed[r.id]) return;
+  claimed[r.id] = "pending";
+  try {
+    const res = await fetch("/api/scores?action=claim", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: r.id, key: r.key }) });
+    const j = await res.json().catch(() => ({}));
+    if (res.ok) { claimed[r.id] = { prevBest: j.prevBest === undefined ? null : j.prevBest }; renderOverBoard(); }
+    else claimed[r.id] = "failed";
+  } catch (e) { claimed[r.id] = "failed"; }
+}
 function renderOverBoard() {
-  const box = $("overBoard"), r = S.result;
-  if (!S.ranked || !r) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  const box = $("overBoard"), r0 = S.result;
+  if (!S.ranked || !r0) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  maybeClaim();
+  const mine = claimed[r0.id];
+  const r = (mine && typeof mine === "object") ? Object.assign({}, r0, { prevBest: mine.prevBest }) : r0;
   const L = {
     en: { top: "Top 3", you: "Your team", of: "of", wr: "WR", pr: "PR", first: "First score", t5: "Top 5", t10: "Top 10", wrT: "World record", prT: "New personal best", pts: "pts" },
     pt: { top: "Top 3", you: "Sua equipe", of: "de", wr: "WR", pr: "PR", first: "Primeira pontuação", t5: "Top 5", t10: "Top 10", wrT: "Recorde mundial", prT: "Novo recorde pessoal", pts: "pts" },
@@ -3441,7 +3458,7 @@ async function autoSave() {
     });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json().catch(() => ({}));
-    if (j && j.rank) S.result = { rank: j.rank, total: j.total, prevBest: j.prevBest, top: j.top || [], score: f.score, team };
+    if (j && j.rank) S.result = { id: j.id, key: j.key, rank: j.rank, total: j.total, prevBest: j.prevBest, top: j.top || [], score: f.score, team };
     S.saveState = "saved";
     loadBoard();
   } catch (e) {
@@ -3727,6 +3744,10 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Your records", "Seus recordes", "Tus récords", "Vos records"],
+    ["games", "jogos", "partidas", "parties"],
+    ["words", "palavras", "palabras", "mots"],
+    ["pts", "pts", "pts", "pts"],
     ["Avatar", "Avatar", "Avatar", "Avatar"],
     ["Display name", "Nome de exibição", "Nombre visible", "Nom d'affichage"],
     ["Save profile", "Salvar perfil", "Guardar perfil", "Enregistrer le profil"],
@@ -4180,7 +4201,20 @@ renderTiles();
   }
 
   $a("signinBtn").onclick = () => openMenu("loginPanel");
-  $a("profileBtn").onclick = () => openMenu("profilePanel");
+  async function loadStats() {
+    const box = $a("profStats");
+    box.textContent = "";
+    try {
+      const r = await fetch("/api/scores?action=me");
+      if (!r.ok) return;
+      const j = await r.json();
+      const PLAY = { one: "One artist", rotate: "Pass the pen" }, LIST = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions" };
+      const sp = t => "<span>" + t + "</span>";
+      const rows = j.boards.map(b => "<div class=\"ob-row\"><span class=\"ob-team\">" + sp(PLAY[b.play]) + " · " + sp(LIST[b.list]) + "</span><b>" + b.best + " " + sp("pts") + " · #" + b.rank + "</b></div>").join("");
+      box.innerHTML = "<div class=\"section-title\" style=\"margin-top:12px\">" + sp("Your records") + "</div><p>" + j.games + " " + sp("games") + " · " + j.words + " " + sp("words") + "</p>" + (rows || "<p>" + sp("No ranked games yet.") + "</p>");
+    } catch (e) {}
+  }
+  $a("profileBtn").onclick = () => { openMenu("profilePanel"); loadStats(); };
   $a("settingsBtn").onclick = () => openMenu("settingsPanel");
   $a("howBtn").onclick = () => openMenu("howPanel");
 

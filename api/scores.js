@@ -1,4 +1,5 @@
 // Leaderboard: saves ranked round results and returns the top scores. Stored in Neon Postgres.
+const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
 
 const LISTS = ["general", "animals", "food", "actions"];
@@ -24,9 +25,33 @@ function init() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`.then(() => q`ALTER TABLE easysketch_scores ADD COLUMN IF NOT EXISTS play TEXT NOT NULL DEFAULT 'one'`)
       .then(() => q`ALTER TABLE easysketch_scores ADD COLUMN IF NOT EXISTS list TEXT NOT NULL DEFAULT 'general'`)
+      .then(() => q`ALTER TABLE easysketch_scores ADD COLUMN IF NOT EXISTS claim_key TEXT`)
+      .then(() => q`CREATE TABLE IF NOT EXISTS easysketch_score_players (
+        score_id BIGINT NOT NULL REFERENCES easysketch_scores(id) ON DELETE CASCADE,
+        user_id BIGINT NOT NULL,
+        PRIMARY KEY (score_id, user_id)
+      )`)
       .catch(e => { ready = null; throw e; });
   }
   return ready;
+}
+
+function readCookie(req, name) {
+  const raw = req.headers.cookie || "";
+  for (const part of raw.split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return null;
+}
+
+// The signed-in account for this request, or null (same session cookie the account API uses).
+async function currentUserId(q, req) {
+  const token = readCookie(req, "es_session");
+  if (!token) return null;
+  const hash = crypto.createHash("sha256").update(token).digest("hex");
+  const rows = await q`SELECT user_id FROM easysketch_sessions WHERE token_hash = ${hash} AND expires_at > now()`;
+  return rows[0] ? rows[0].user_id : null;
 }
 
 module.exports = async (req, res) => {
@@ -37,12 +62,48 @@ module.exports = async (req, res) => {
     await init();
     const q = db();
 
+    if (req.method === "GET" && req.query && req.query.action === "me") {
+      // Records for the signed-in account: best score on each board, games played, words drawn.
+      const uid = await currentUserId(q, req);
+      if (!uid) return res.status(401).json({ error: "Sign in first." });
+      const tot = await q`SELECT COUNT(*)::int AS games, COALESCE(SUM(s.words), 0)::int AS words
+        FROM easysketch_score_players p JOIN easysketch_scores s ON s.id = p.score_id WHERE p.user_id = ${uid}`;
+      const best = await q`SELECT s.play, s.list, MAX(s.score)::int AS best, COUNT(*)::int AS games
+        FROM easysketch_score_players p JOIN easysketch_scores s ON s.id = p.score_id
+        WHERE p.user_id = ${uid} GROUP BY s.play, s.list ORDER BY MAX(s.score) DESC`;
+      const boards = [];
+      for (const b of best) {
+        const rk = await q`SELECT (COUNT(*) FILTER (WHERE score > ${b.best}) + 1)::int AS rank
+          FROM easysketch_scores WHERE play = ${b.play} AND list = ${b.list}`;
+        boards.push({ play: b.play, list: b.list, best: b.best, games: b.games, rank: rk[0].rank });
+      }
+      return res.status(200).json({ games: tot[0].games, words: tot[0].words, boards });
+    }
+
     if (req.method === "GET") {
       const play = (req.query && req.query.play) === "rotate" ? "rotate" : "one";
       const list = LISTS.includes(req.query && req.query.list) ? req.query.list : "general";
       const rows = await q`SELECT team, score, words, skips, players, mode FROM easysketch_scores
         WHERE play = ${play} AND list = ${list} ORDER BY score DESC, created_at ASC LIMIT 20`;
       return res.status(200).json({ rows });
+    }
+
+    if (req.method === "POST" && req.query && req.query.action === "claim") {
+      // Each signed-in player in the room links their own account to the saved game, using the
+      // key the host got when it saved. The first claim also tells them if it beat their best.
+      const uid = await currentUserId(q, req);
+      if (!uid) return res.status(401).json({ error: "Sign in first." });
+      const b = req.body || {};
+      const id = Math.round(Number(b.id));
+      const row = await q`SELECT id, score, play, list FROM easysketch_scores
+        WHERE id = ${id} AND claim_key = ${String(b.key || "")} AND created_at > now() - interval '30 minutes'`;
+      if (!row.length) return res.status(400).json({ error: "This game can no longer be claimed." });
+      const g = row[0];
+      const pb = await q`SELECT MAX(s.score)::int AS best FROM easysketch_score_players p
+        JOIN easysketch_scores s ON s.id = p.score_id
+        WHERE p.user_id = ${uid} AND s.play = ${g.play} AND s.list = ${g.list} AND s.id <> ${g.id}`;
+      await q`INSERT INTO easysketch_score_players (score_id, user_id) VALUES (${g.id}, ${uid}) ON CONFLICT DO NOTHING`;
+      return res.status(200).json({ ok: true, prevBest: pb[0].best });
     }
 
     if (req.method === "POST") {
@@ -60,8 +121,9 @@ module.exports = async (req, res) => {
         return res.status(400).json({ error: "Bad score." });
       }
       if (words < 0 || skips < 0) return res.status(400).json({ error: "Bad score." });
-      const ins = await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode, play, list)
-        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode}, ${play}, ${list}) RETURNING id`;
+      const claimKey = crypto.randomBytes(12).toString("base64url");
+      const ins = await q`INSERT INTO easysketch_scores (team, score, words, skips, players, mode, play, list, claim_key)
+        VALUES (${team}, ${score}, ${words}, ${skips}, ${players}, ${mode}, ${play}, ${list}, ${claimKey}) RETURNING id`;
       // Where did this game land? Ties rank behind earlier games, so our row counts itself.
       const rk = await q`SELECT COUNT(*) FILTER (WHERE score >= ${score})::int AS rank, COUNT(*)::int AS total
         FROM easysketch_scores WHERE play = ${play} AND list = ${list}`;
@@ -69,7 +131,7 @@ module.exports = async (req, res) => {
         WHERE play = ${play} AND list = ${list} AND lower(team) = lower(${team}) AND id <> ${ins[0].id}`;
       const top = await q`SELECT team, score, words FROM easysketch_scores
         WHERE play = ${play} AND list = ${list} ORDER BY score DESC, created_at ASC LIMIT 3`;
-      return res.status(200).json({ ok: true, rank: rk[0].rank, total: rk[0].total, prevBest: pb[0].best, top });
+      return res.status(200).json({ ok: true, id: ins[0].id, key: claimKey, rank: rk[0].rank, total: rk[0].total, prevBest: pb[0].best, top });
     }
 
     return res.status(405).json({ error: "Method not allowed" });
