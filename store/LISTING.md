@@ -19,7 +19,7 @@ It started as a way for two people to practice English together, so it works in 
 HOW IT WORKS
 - Create a room and share the link or the room code
 - Pick who draws and who guesses, or pass the pen every round
-- Guess the word before time runs out. Close guesses get a hint
+- Guess the word before time runs out. Close guesses are marked "close"
 - Skip a hard word (it costs a few points) and keep the streak going
 
 WHAT YOU GET
