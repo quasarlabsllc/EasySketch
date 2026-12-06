@@ -149,6 +149,8 @@ body.rm *,body.rm *::before,body.rm *::after{animation:none!important;transition
 .lb-empty{color:var(--ink2)}
 body.lg .app{zoom:1.12}
 .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
+.report-fab{position:fixed;right:10px;bottom:8px;z-index:5;background:transparent;border:0;box-shadow:none;color:var(--ink);opacity:.55;font-size:.75rem;font-weight:700;text-decoration:underline;padding:4px 6px;min-height:0;cursor:pointer}
+.report-fab:hover{opacity:1}
 .modal{position:fixed;inset:0;background:rgba(43,45,66,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal-card{background:#fff;border-radius:22px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 5px 0 var(--edge)}
 .stack{display:flex;flex-direction:column;gap:10px;margin:10px 0}
@@ -275,6 +277,15 @@ body.rm #bellBtn.ring svg{animation:none}
       <p id="profMsg" class="muted acct-msg"></p>
       <div id="profStats" class="muted"></div>
       <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
+    </div>
+    <div id="reportPanel" class="hidden">
+      <div class="section-title">Report a problem</div>
+      <p class="muted">Tell us what went wrong. We attach the last few guesses and the game settings so we can find it.</p>
+      <label for="repKind">What happened?</label>
+      <select id="repKind"><option value="wrong">Guess marked wrong by mistake</option><option value="word">A word or translation is wrong</option><option value="broke">Something broke</option><option value="other">Something else</option></select>
+      <div style="margin-top:10px"><label for="repMsg">Details</label><textarea id="repMsg" rows="4" maxlength="2000" placeholder="For example: the word was waffle and my guess waffles was marked wrong"></textarea></div>
+      <p id="repOut" class="muted acct-msg"></p>
+      <div class="row"><button id="repSend" class="fit" type="button">Send report</button><button class="alt fit mClose">Close</button></div>
     </div>
     <div id="notifPanel" class="hidden">
       <div class="section-title">Notifications</div>
@@ -494,6 +505,7 @@ body.rm #bellBtn.ring svg{animation:none}
 <div id="frToast"></div>
 <div id="noticeBox" class="notice hidden"></div>
 
+<button id="reportBtn" class="report-fab" type="button">Report a problem</button>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3744,6 +3756,16 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Report a problem", "Relatar um problema", "Reportar un problema", "Signaler un problème"],
+    ["Tell us what went wrong. We attach the last few guesses and the game settings so we can find it.", "Conte o que deu errado. Anexamos os últimos palpites e as configurações do jogo para encontrarmos o problema.", "Cuéntanos qué salió mal. Adjuntamos los últimos intentos y los ajustes del juego para encontrarlo.", "Dites-nous ce qui s'est mal passé. Nous joignons les dernières réponses et les réglages de la partie pour trouver le problème."],
+    ["What happened?", "O que aconteceu?", "¿Qué pasó?", "Que s'est-il passé ?"],
+    ["Guess marked wrong by mistake", "Palpite marcado errado por engano", "Intento marcado mal por error", "Réponse jugée fausse par erreur"],
+    ["A word or translation is wrong", "Uma palavra ou tradução está errada", "Una palabra o traducción es incorrecta", "Un mot ou une traduction est incorrect"],
+    ["Something broke", "Algo quebrou", "Algo falló", "Quelque chose a planté"],
+    ["Something else", "Outra coisa", "Otra cosa", "Autre chose"],
+    ["Details", "Detalhes", "Detalles", "Détails"],
+    ["Send report", "Enviar relatório", "Enviar reporte", "Envoyer le signalement"],
+    ["Thank you! We got your report.", "Obrigado! Recebemos seu relatório.", "¡Gracias! Recibimos tu reporte.", "Merci ! Nous avons reçu votre signalement."],
     ["Your records", "Seus recordes", "Tus récords", "Vos records"],
     ["games", "jogos", "partidas", "parties"],
     ["words", "palavras", "palabras", "mots"],
@@ -4087,7 +4109,7 @@ renderTiles();
   const $a = id => document.getElementById(id);
   const SETKEY = "es_settings";
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
-  const PANELS = ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
+  const PANELS = ["reportPanel", "welcomePanel", "registerPanel", "loginPanel", "forgotPanel", "resetPanel", "profilePanel", "settingsPanel", "howPanel", "friendsPanel", "notifPanel"];
   const LOCKED = ["welcomePanel", "resetPanel"];
   let accUser = null, selAvatar = "coral", resetToken = "", current = null;
 
@@ -4214,6 +4236,35 @@ renderTiles();
       box.innerHTML = "<div class=\"section-title\" style=\"margin-top:12px\">" + sp("Your records") + "</div><p>" + j.games + " " + sp("games") + " · " + j.words + " " + sp("words") + "</p>" + (rows || "<p>" + sp("No ranked games yet.") + "</p>");
     } catch (e) {}
   }
+  function reportContext() {
+    const c = { page: location.pathname, screen: innerWidth + "x" + innerHeight, browser: navigator.userAgent.slice(0, 160) };
+    try {
+      if (typeof code !== "undefined" && code) c.room = String(code);
+      if (typeof role !== "undefined" && role) c.role = role;
+      if (typeof S !== "undefined" && S) {
+        c.phase = S.phase; c.mode = S.mode; c.list = S.listKey; c.turnMode = S.turnMode;
+        c.log = (S.log || []).slice(-10).map(x => x.n + ": " + x.t + " [" + x.r + "]");
+        if (typeof H !== "undefined" && H && H.cur && S.phase === "playing") c.word = [H.cur.en, H.cur.pt, H.cur.es, H.cur.fr].join(" / ");
+      }
+      if (typeof myWordInfo !== "undefined" && myWordInfo && myWordInfo.en) c.drawerWord = myWordInfo.en;
+      if (typeof myLang !== "undefined") c.myLang = myLang;
+    } catch (e) {}
+    return c;
+  }
+  window.esReport = kind => { $a("repOut").textContent = ""; if (kind) $a("repKind").value = kind; openMenu("reportPanel"); };
+  $a("repSend").onclick = async () => {
+    const out = $a("repOut");
+    out.textContent = "";
+    try {
+      const r = await fetch("/api/report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: $a("repKind").value, message: $a("repMsg").value, context: reportContext() }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Could not send. Try again.");
+      $a("repMsg").value = "";
+      out.textContent = "Thank you! We got your report.";
+      setTimeout(() => { if (current === "reportPanel") closeMenu(); }, 1400);
+    } catch (e) { out.textContent = e.message; }
+  };
+  $a("reportBtn").onclick = () => window.esReport();
   $a("profileBtn").onclick = () => { openMenu("profilePanel"); loadStats(); };
   $a("settingsBtn").onclick = () => openMenu("settingsPanel");
   $a("howBtn").onclick = () => openMenu("howPanel");
