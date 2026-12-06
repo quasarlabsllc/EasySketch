@@ -254,13 +254,15 @@ body.rm #bellBtn.ring svg{animation:none}
       <div class="section-title">Create account</div>
       <div class="stack"><input type="text" id="regName" placeholder="Display name (up to 20)" maxlength="20"><input type="email" id="regEmail" placeholder="Email" autocomplete="email"><input type="password" id="regPw" placeholder="Password (8+ characters)" autocomplete="new-password"><button id="regGo" class="big">Create account</button></div>
       <p id="regMsg" class="muted acct-msg"></p>
-      <button class="alt fit mClose">Back</button>
+      <p class="muted" style="margin:6px 0 4px">Already have an account?</p>
+      <div class="row"><button id="regToLog" class="alt fit" type="button">Sign in</button><button class="alt fit mClose">Back</button></div>
     </div>
     <div id="loginPanel" class="hidden">
       <div class="section-title">Sign in</div>
       <div class="stack"><input type="email" id="logEmail" placeholder="Email" autocomplete="email"><input type="password" id="logPw" placeholder="Password" autocomplete="current-password"><button id="logGo" class="big">Sign in</button></div>
       <p id="logMsg" class="muted acct-msg"></p>
-      <div class="row"><button id="forgotOpenBtn" class="alt fit">Forgot password?</button><button class="alt fit mClose">Back</button></div>
+      <p class="muted" style="margin:6px 0 4px">New here?</p>
+      <div class="row"><button id="logToReg" class="alt fit" type="button">Create account</button><button id="forgotOpenBtn" class="alt fit">Forgot password?</button><button class="alt fit mClose">Back</button></div>
     </div>
     <div id="forgotPanel" class="hidden">
       <div class="section-title">Reset password</div>
@@ -3813,6 +3815,8 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Already have an account?", "Já tem uma conta?", "¿Ya tienes una cuenta?", "Vous avez déjà un compte ?"],
+    ["New here?", "Primeira vez aqui?", "¿Eres nuevo?", "Nouveau ici ?"],
     ["Picture", "Foto", "Foto", "Photo"],
     ["Avatar color", "Cor do avatar", "Color del avatar", "Couleur de l'avatar"],
     ["Upload a picture", "Enviar uma foto", "Subir una foto", "Envoyer une photo"],
@@ -4247,7 +4251,8 @@ renderTiles();
     const first = $a(id).querySelector("input:not([type=checkbox])");
     if (first) setTimeout(() => first.focus(), 30);
   }
-  const closeMenu = () => openMenu(null);
+  // Closing the sign-in or sign-up window counts as choosing to play as a guest, so a refresh doesn't start onboarding over.
+  const closeMenu = () => { if (!accUser && current && ["welcomePanel", "registerPanel", "loginPanel", "forgotPanel"].includes(current)) { try { sessionStorage.setItem("es_guest", "1"); } catch (e) {} } openMenu(null); };
   window.esOpenMenu = openMenu;
   window.esCloseMenu = closeMenu;
   document.querySelectorAll(".mClose").forEach(b => { b.onclick = closeMenu; });
@@ -4414,6 +4419,8 @@ renderTiles();
   $a("settingsBtn").onclick = () => openMenu("settingsPanel");
   $a("howBtn").onclick = () => openMenu("howPanel");
 
+  $a("logToReg").onclick = () => openMenu("registerPanel");
+  $a("regToLog").onclick = () => openMenu("loginPanel");
   $a("wCreate").onclick = () => openMenu("registerPanel");
   $a("wSignin").onclick = () => openMenu("loginPanel");
   $a("wGuest").onclick = () => { try { sessionStorage.setItem("es_guest", "1"); } catch (e) {} closeMenu(); };
