@@ -1,0 +1,113 @@
+name: Android app
+
+# Builds the Play Store file (a signed .aab) and a test .apk whenever the android folder changes.
+# The app itself is a Trusted Web Activity that opens easysketch.net, so website updates reach the
+# app automatically. You only rebuild when the app shell changes (icon, name, version).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+
+      # The signing key lives in a private draft release on this repo (drafts are only visible to
+      # people with write access). It is created on the first run and re-used on every later run, so
+      # every upload to Google Play is signed with the same key.
+      - name: Get or create the upload key
+        working-directory: android/app
+        run: |
+          set -e
+          NAME="Easy Sketch upload key (private, do not publish)"
+          ID=$(gh api "repos/$REPO/releases?per_page=100" --jq "[.[] | select(.draft == true and .name == \"$NAME\")][0].id // empty")
+          if [ -n "$ID" ]; then
+            echo "Using the existing upload key."
+            for f in upload.keystore keystore.properties; do
+              AID=$(gh api "repos/$REPO/releases/$ID" --jq ".assets[] | select(.name == \"$f\") | .id")
+              gh api -H "Accept: application/octet-stream" "repos/$REPO/releases/assets/$AID" > "$f"
+            done
+          else
+            echo "Creating a new upload key."
+            PW=$(openssl rand -hex 16)
+            keytool -genkeypair -noprompt -keystore upload.keystore -alias easysketch-upload \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PW" -keypass "$PW" \
+              -dname "CN=Quasar Labs LLC, O=Quasar Labs LLC, C=US"
+            printf "storePassword=%s\nkeyPassword=%s\nkeyAlias=easysketch-upload\n" "$PW" "$PW" > keystore.properties
+            ID=$(gh api "repos/$REPO/releases" -f tag_name=upload-key-private -f name="$NAME" -F draft=true \
+              -f body="Signing key for the Easy Sketch Android app. Keep this release as a draft. Download upload.keystore and keystore.properties and back them up somewhere safe." --jq .id)
+            for f in upload.keystore keystore.properties; do
+              curl -sS --fail -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+                --data-binary "@$f" "https://uploads.github.com/repos/$REPO/releases/$ID/assets?name=$f" > /dev/null
+            done
+          fi
+
+      - name: Build
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease 2>&1 | tee ../build.log
+
+      - name: Collect results
+        run: |
+          set -e
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab out/EasySketch.aab
+          cp android/app/build/outputs/apk/release/app-release.apk out/EasySketch.apk
+          cd android/app
+          PW=$(grep storePassword keystore.properties | cut -d= -f2)
+          keytool -list -v -keystore upload.keystore -alias easysketch-upload -storepass "$PW" | grep -E "SHA256:|SHA1:" > ../../out/upload-key-fingerprints.txt
+          cat ../../out/upload-key-fingerprints.txt
+
+      - name: Publish to the android-latest release
+        run: |
+          set -e
+          NOTES="Build ${{ github.run_number }} (version 1.0.${{ github.run_number }}). EasySketch.aab is what you upload to Google Play. EasySketch.apk installs directly on a phone for testing. $(cat out/upload-key-fingerprints.txt | tr '\n' ' ')"
+          gh release view android-latest >/dev/null 2>&1 || gh release create android-latest --title "Android app (latest build)" --notes "$NOTES"
+          gh release edit android-latest --notes "$NOTES"
+          gh release upload android-latest out/EasySketch.aab out/EasySketch.apk out/upload-key-fingerprints.txt --clobber
+
+      # If anything above fails, save the log on a side branch so it can be read and fixed.
+      - name: Save the log on failure
+        if: failure()
+        run: |
+          set -x
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          mkdir -p /tmp/logs
+          cp build.log /tmp/logs/build.log 2>/dev/null || echo "no build log (failed before the build step)" > /tmp/logs/build.log
+          tail -n 400 /tmp/logs/build.log > /tmp/logs/tail.log
+          git checkout --orphan android-build-logs
+          git rm -rf . > /dev/null 2>&1 || true
+          cp /tmp/logs/tail.log latest.log
+          echo "run ${{ github.run_number }} ${{ github.run_id }}" > run.txt
+          git add latest.log run.txt
+          git commit -m "build log for run ${{ github.run_number }}"
+          git push -f origin android-build-logs

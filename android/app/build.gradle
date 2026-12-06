@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+def keystoreProps = new Properties()
+def keystoreFile = file(System.getenv('KEYSTORE_PATH') ?: 'upload.keystore')
+def propsFile = file(System.getenv('KEYSTORE_PROPS') ?: 'keystore.properties')
+if (keystoreFile.exists() && propsFile.exists()) {
+    propsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'com.quasarlabs.easysketch'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.quasarlabs.easysketch'
+        minSdk 23
+        targetSdk 36
+        // Play needs every upload to have a higher versionCode; the build number counts up on its own.
+        versionCode (System.getenv('VERSION_CODE') ?: '1').toInteger()
+        versionName System.getenv('VERSION_NAME') ?: '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreProps.containsKey('keyAlias')) {
+                storeFile keystoreFile
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keystoreProps.containsKey('keyAlias')) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}

@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Easy Sketch: English Drawing Game</title>
+<meta name="theme-color" content="#ff7a59">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Easy Sketch">
 <style>
 :root{--bg:#fdf6e3;--blue:#ff7a59;--blue-d:#c94f2e;--ink:#2b2d42;--ink2:#5c5f7a;--field:#3a3f4d;--tile:#fff1d6;--edge:#e8d9b5}
 *{box-sizing:border-box}
@@ -4783,5 +4790,6 @@ renderTiles();
   };
 })();
 </script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
 </body>
 </html>
