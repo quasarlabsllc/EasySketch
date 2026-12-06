@@ -28,6 +28,10 @@ function init() {
         settings JSONB NOT NULL DEFAULT '{}'::jsonb,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
+      await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_img TEXT`;
+      await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_status TEXT NOT NULL DEFAULT 'none'`;
+      await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_ver INTEGER NOT NULL DEFAULT 0`;
+      await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_at TIMESTAMPTZ`;
       await q`CREATE TABLE IF NOT EXISTS easysketch_sessions (
         token_hash TEXT PRIMARY KEY,
         user_id BIGINT NOT NULL REFERENCES easysketch_users(id) ON DELETE CASCADE,
@@ -81,7 +85,53 @@ function publicUser(u) {
     name: u.name,
     avatar: u.avatar,
     settings: u.settings || {},
+    // "none", "pending" (waiting for the safety check), "ok" (shown to others) or "rejected"
+    picStatus: u.avatar_status || "none",
+    picVer: u.avatar_ver || 0,
   };
+}
+
+// Profile pictures are checked by an AI model before anyone else can see them. Without a key, or if the
+// check fails, the picture stays "pending" and is only visible to its owner: it never fails open.
+const MOD_PROMPT = "You review profile pictures for a family-friendly drawing game played by teens and adults. " +
+  "Reply with JSON only: {\"safe\": true or false, \"reason\": \"a few words\"}. " +
+  "Mark safe=false if the image shows nudity, genitals, sexual or fetish content (including sexualized anime, cartoon or drawn characters), " +
+  "pornographic or suggestive poses, graphic violence, gore, self-harm, drug use, hate symbols or extremist imagery, or readable slurs or abusive text. " +
+  "Ordinary photos of people, pets, scenery, memes, anime, cartoon and game characters, and artwork are safe.";
+
+async function moderate(dataUrl) {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return "pending";
+  try {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({
+        model: process.env.MODERATION_MODEL || "claude-haiku-5-5",
+        max_tokens: 120,
+        messages: [{ role: "user", content: [
+          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: dataUrl.split(",")[1] } },
+          { type: "text", text: MOD_PROMPT },
+        ] }],
+      }),
+    });
+    if (!r.ok) return "pending";
+    const j = await r.json();
+    const text = (j.content || []).map(c => c.text || "").join("");
+    const m = text.match(/\{[\s\S]*\}/);
+    if (!m) return "rejected";
+    return JSON.parse(m[0]).safe === true ? "ok" : "rejected";
+  } catch (e) {
+    return "pending";
+  }
+}
+
+async function runModeration(q, u) {
+  const verdict = await moderate(u.avatar_img);
+  if (verdict === "pending") return u;
+  const rows = await q`UPDATE easysketch_users SET avatar_status = ${verdict}
+    WHERE id = ${u.id} AND avatar_ver = ${u.avatar_ver} AND avatar_status = 'pending' RETURNING *`;
+  return rows[0] || u;
 }
 
 async function currentUser(q, req) {
@@ -160,8 +210,26 @@ module.exports = async (req, res) => {
     const b = req.body || {};
 
     if (req.method === "GET" && action === "me") {
-      const u = await currentUser(q, req);
+      let u = await currentUser(q, req);
+      if (u && u.avatar_status === "pending" && u.avatar_img) u = await runModeration(q, u);
       return res.status(200).json({ user: u ? publicUser(u) : null, avatars: AVATARS });
+    }
+
+    if (req.method === "GET" && action === "pic") {
+      // The picture itself. Others only ever get approved pictures; the owner can preview their own.
+      const id = Math.round(Number(req.query.id));
+      let rows = [];
+      if (Number.isFinite(id)) rows = await q`SELECT avatar_img, avatar_status FROM easysketch_users WHERE id = ${id}`;
+      let row = rows[0];
+      if (row && row.avatar_status !== "ok") {
+        const me = req.query.own ? await currentUser(q, req) : null;
+        if (!me || String(me.id) !== String(id)) row = null;
+      }
+      if (!row || !row.avatar_img) return res.status(404).end();
+      res.setHeader("Content-Type", "image/jpeg");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Cache-Control", req.query.own ? "private, no-store" : "public, max-age=86400");
+      return res.status(200).send(Buffer.from(row.avatar_img.split(",")[1], "base64"));
     }
 
     if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
@@ -235,6 +303,24 @@ module.exports = async (req, res) => {
       await startSession(q, res, userId);
       const u = await q`SELECT * FROM easysketch_users WHERE id = ${userId}`;
       return res.status(200).json({ user: publicUser(u[0]) });
+    }
+
+    if (action === "avatar") {
+      const u = await currentUser(q, req);
+      if (!u) return res.status(401).json({ error: "Sign in first." });
+      if (b.remove) {
+        const rows = await q`UPDATE easysketch_users SET avatar_img = NULL, avatar_status = 'none', avatar_ver = avatar_ver + 1 WHERE id = ${u.id} RETURNING *`;
+        return res.status(200).json({ user: publicUser(rows[0]) });
+      }
+      const img = String(b.image || "");
+      if (!img.startsWith("data:image/jpeg;base64,") || img.length > 90000) return res.status(400).json({ error: "That picture is not usable. Try a different one." });
+      const buf = Buffer.from(img.split(",")[1] || "", "base64");
+      if (buf.length < 200 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return res.status(400).json({ error: "That picture is not usable. Try a different one." });
+      if (u.avatar_at && Date.now() - new Date(u.avatar_at).getTime() < 15000) return res.status(429).json({ error: "Wait a few seconds before uploading again." });
+      const rows = await q`UPDATE easysketch_users SET avatar_img = ${img}, avatar_status = 'pending', avatar_ver = avatar_ver + 1, avatar_at = now()
+        WHERE id = ${u.id} RETURNING *`;
+      const done = await runModeration(q, rows[0]);
+      return res.status(200).json({ user: publicUser(done) });
     }
 
     if (action === "profile") {

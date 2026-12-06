@@ -217,6 +217,9 @@ body.rm #bellBtn.ring svg{animation:none}
 #lobbyBox .tiles{align-items:stretch}
 .vtile{display:flex;flex-direction:column;justify-content:flex-end;min-width:0;height:100%}
 .votes{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;min-height:30px;padding-bottom:8px;align-items:flex-end}
+.pav{width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;box-shadow:0 0 0 2px var(--line)}
+.vdot img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+.pic-prev{width:72px;height:72px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px var(--line);background:var(--tile)}
 .vdot{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:.7rem;font-weight:900;color:#fff;box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--line);margin:0 2px}
 #lobbyBox .tiles{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
 #setup .tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
@@ -274,7 +277,10 @@ body.rm #bellBtn.ring svg{animation:none}
     <div id="profilePanel" class="hidden">
       <div class="section-title">Your profile</div>
       <p id="acctLine" class="muted"></p>
-      <label>Avatar</label>
+      <label>Picture</label>
+      <div class="row" style="align-items:center"><img id="picPrev" class="pic-prev hidden" alt=""><div style="flex:1"><button id="picBtn" class="alt fit" type="button">Upload a picture</button> <button id="picDel" class="alt fit hidden" type="button">Remove</button><input type="file" id="picFile" accept="image/*" class="hidden"></div></div>
+      <p id="picMsg" class="muted acct-msg"></p>
+      <label>Avatar color</label>
       <div id="avatarRow" class="row"></div>
       <div style="margin-top:10px"><label>Display name</label><input type="text" id="profName" maxlength="20"></div>
       <div style="margin-top:10px"><label>Your drawing colors</label><div id="palRow" class="row" style="gap:6px"></div><button id="palReset" class="alt fit" type="button" style="margin-top:6px">Reset colors</button></div>
@@ -2361,6 +2367,9 @@ $("newWords").oninput = () => {
 };
 function renderTiles() { fillTiles($("tiles")); if (S && S.phase === "lobby") fillLobbyTiles(); }
 const VOTE_COLORS = ["#ff7a59", "#378ADD", "#1D9E75", "#c98a00", "#8a4fb5", "#e0609a", "#5c5f7a", "#4caf50"];
+// A player's profile picture (only approved ones are ever served), or nothing.
+const picUrl = p => (p && p.uid && p.pic ? "/api/account?action=pic&id=" + encodeURIComponent(p.uid) + "&v=" + encodeURIComponent(p.pic) : "");
+const picImg = (p, cls) => { const u = picUrl(p); return u ? "<img class=\"" + cls + "\" src=\"" + u + "\" alt=\"\" loading=\"lazy\" onerror=\"this.remove()\">" : ""; };
 function voteColor(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return VOTE_COLORS[h % VOTE_COLORS.length]; }
 function voteWinner() {
   if (!S) return null;
@@ -2394,7 +2403,7 @@ function fillLobbyTiles() {
   if (!S || !box) return;
   const v = S.listVotes || {};
   const win = S.voteWinner || rankedKey;
-  const dots = key => S.players.filter(p => v[p.id] === key).map(p => "<span class=\"vdot\" title=\"" + esc(p.name) + "\" style=\"background:" + voteColor(p.id) + "\">" + esc((p.name || "?").charAt(0).toUpperCase()) + "</span>").join("");
+  const dots = key => S.players.filter(p => v[p.id] === key).map(p => "<span class=\"vdot\" title=\"" + esc(p.name) + "\" style=\"background:" + voteColor(p.id) + "\">" + (picUrl(p) ? picImg(p, "") : esc((p.name || "?").charAt(0).toUpperCase())) + "</span>").join("");
   let html = "";
   LIST_DEFS.forEach(d => {
     html += "<div class=\"vtile\"><div class=\"votes\">" + dots(d.key) + "</div><button type=\"button\" class=\"tile" + (win === d.key ? " on" : "") + "\" data-vote=\"" + d.key + "\">" + esc(d.name) + "<small>ranked</small></button></div>";
@@ -2692,7 +2701,7 @@ $("joinBtn").onclick = async () => {
     if (code.length < 3) { status("Type the room code your partner gave you.", true); return; }
     role = "guest";
     if (!await connect()) return;
-    const hello = () => R.emit("hello", { from: me, name: myName, lang: myLang });
+    const hello = () => { const u = window.esUser; R.emit("hello", { from: me, name: myName, lang: myLang, uid: u ? String(u.id) : "", pic: u && u.picStatus === "ok" ? u.picVer : 0 }); };
     hello();
     helloLoop = setInterval(hello, 2500);
     clockLoop = setInterval(updateClocks, 200);
@@ -2754,14 +2763,17 @@ function onHello(d) {
   const name = String(d.name || "Partner").slice(0, 20);
   H.seen = H.seen || {};
   H.seen[d.from] = Date.now();
+  const uid = /^\d{1,12}$/.test(String(d.uid || "")) ? String(d.uid) : "";
+  const pic = uid && Number(d.pic) > 0 ? Math.round(Number(d.pic)) : 0;
   const p = S.players.find(x => x.id === d.from);
   if (p) {
+    if (p.uid !== uid || p.pic !== pic) { p.uid = uid; p.pic = pic; }
     if (S.phase === "lobby") { p.name = name; p.lang = lang; }
   } else {
     if (S.players.length >= MAX_PLAYERS) return;
     // Mid-game, only a player whose language is already in this word's pool may come back.
     if (S.phase !== "lobby" && !(H.answers && H.answers[lang])) return;
-    S.players.push({ id: d.from, name, lang });
+    S.players.push({ id: d.from, name, lang, uid, pic });
   }
   applyAutoMode();
   broadcast();
@@ -3262,7 +3274,7 @@ function render() {
     const left = S.players.filter(p => drawers.includes(p.id));
     const right = S.players.filter(p => !drawers.includes(p.id));
     const lr = S.lobbyReady || {};
-    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + esc(p.name) + (lr[p.id] ? " ✓" : "") + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : "") + (lr[p.id] ? " · ready" : "") + "</span></div>";
+    const card = p => "<div class=\"player\" data-id=\"" + esc(p.id) + "\"><b>" + picImg(p, "pav") + esc(p.name) + (lr[p.id] ? " ✓" : "") + "</b><span>" + LANG_NAME[p.lang] + (p.id === S.hostId ? " · host" : "") + (lr[p.id] ? " · ready" : "") + "</span></div>";
     const none = "<div class=\"player empty\"><b>Nobody yet</b></div>";
     $("playersBox").className = "lanes";
     const boxHtml =
@@ -3801,6 +3813,15 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["Picture", "Foto", "Foto", "Photo"],
+    ["Avatar color", "Cor do avatar", "Color del avatar", "Couleur de l'avatar"],
+    ["Upload a picture", "Enviar uma foto", "Subir una foto", "Envoyer une photo"],
+    ["Change picture", "Trocar foto", "Cambiar foto", "Changer de photo"],
+    ["Checking your picture…", "Verificando sua foto…", "Revisando tu foto…", "Vérification de votre photo…"],
+    ["Your picture is waiting for review. Only you can see it for now.", "Sua foto está aguardando revisão. Por enquanto só você a vê.", "Tu foto está en revisión. Por ahora solo tú puedes verla.", "Votre photo est en attente de validation. Vous seul pouvez la voir pour l'instant."],
+    ["That picture was not approved. Try a different one.", "Essa foto não foi aprovada. Tente outra.", "Esa foto no fue aprobada. Prueba con otra.", "Cette photo n'a pas été approuvée. Essayez-en une autre."],
+    ["That picture is not usable. Try a different one.", "Essa foto não pode ser usada. Tente outra.", "Esa foto no se puede usar. Prueba con otra.", "Cette photo est inutilisable. Essayez-en une autre."],
+    ["That file is not a picture.", "Esse arquivo não é uma imagem.", "Ese archivo no es una imagen.", "Ce fichier n'est pas une image."],
     ["Your drawing colors", "Suas cores de desenho", "Tus colores de dibujo", "Vos couleurs de dessin"],
     ["Reset colors", "Restaurar cores", "Restablecer colores", "Réinitialiser les couleurs"],
     ["away", "ausente", "ausente", "absent"],
@@ -4256,14 +4277,59 @@ renderTiles();
       const av = document.createElement("span");
       av.className = "acct-av";
       av.style.background = COLORS[u.avatar] || COLORS.coral;
-      av.textContent = (u.name || "?").charAt(0).toUpperCase();
+      if (u.picStatus === "ok") { av.style.backgroundImage = "url(/api/account?action=pic&id=" + encodeURIComponent(u.id) + "&v=" + u.picVer + ")"; av.style.backgroundSize = "cover"; }
+      else av.textContent = (u.name || "?").charAt(0).toUpperCase();
       pb.appendChild(av);
       pb.appendChild(document.createTextNode(" " + u.name));
       $a("acctLine").textContent = "Signed in as " + u.email + ".";
     }
     $a("myName").disabled = !!u;
     if (u) $a("myName").value = u.name;
+    renderPic();
   }
+
+  // Profile picture: shrink it in the browser, send it, and show what the safety check decided.
+  function renderPic() {
+    const u = accUser, has = !!u && u.picStatus !== "none";
+    const prev = $a("picPrev");
+    prev.classList.toggle("hidden", !has);
+    if (has) prev.src = "/api/account?action=pic&own=1&id=" + encodeURIComponent(u.id) + "&v=" + u.picVer;
+    $a("picDel").classList.toggle("hidden", !has);
+    $a("picBtn").textContent = has ? "Change picture" : "Upload a picture";
+    const m = $a("picMsg");
+    m.textContent = !u ? "" : u.picStatus === "pending" ? "Your picture is waiting for review. Only you can see it for now."
+      : u.picStatus === "rejected" ? "That picture was not approved. Try a different one." : "";
+  }
+  function shrink(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const n = 160, c = document.createElement("canvas");
+        c.width = c.height = n;
+        const side = Math.min(im.width, im.height);
+        c.getContext("2d").drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, n, n);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file is not a picture.")); };
+      im.src = url;
+    });
+  }
+  $a("picBtn").onclick = () => $a("picFile").click();
+  $a("picFile").onchange = async () => {
+    const f = $a("picFile").files[0];
+    $a("picFile").value = "";
+    if (!f) return;
+    const m = $a("picMsg");
+    m.textContent = "Checking your picture…";
+    try {
+      const j = await api("avatar", { image: await shrink(f) });
+      accUser = j.user; renderAccount();
+    } catch (e) { m.textContent = e.message; }
+  };
+  $a("picDel").onclick = async () => {
+    try { accUser = (await api("avatar", { remove: true })).user; renderAccount(); } catch (e) { $a("picMsg").textContent = e.message; }
+  };
 
   function buildAvatars(list) {
     const row = $a("avatarRow");
