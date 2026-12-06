@@ -4847,6 +4847,24 @@ renderTiles();
   }
 })();
 </script>
+<script>
+// Keep the phone screen awake while you are in a room, so the game doesn't dim in the middle of a round.
+(function () {
+  if (!("wakeLock" in navigator)) return;
+  let lock = null;
+  const inRoom = () => { const s = document.getElementById("setup"); return !!s && s.classList.contains("hidden"); };
+  async function sync() {
+    try {
+      if (inRoom() && document.visibilityState === "visible" && !lock) {
+        lock = await navigator.wakeLock.request("screen");
+        lock.addEventListener("release", () => { lock = null; });
+      } else if (!inRoom() && lock) { await lock.release(); lock = null; }
+    } catch (e) { lock = null; }
+  }
+  setInterval(sync, 4000);
+  document.addEventListener("visibilitychange", sync);
+})();
+</script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>
 </body>
 </html>
