@@ -184,6 +184,9 @@ body.hc .muted{color:#000}
 #playersBox .player{cursor:pointer;user-select:none}
 .acct-pill{position:relative}
 #bellBtn{padding:8px 12px}
+#roomBell .fr-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;font-size:.7rem}
+#roomBell.ring svg{animation:ring 1.6s ease-in-out infinite;transform-origin:50% 0}
+body.rm #roomBell.ring svg{animation:none}
 #bellBtn .fr-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;font-size:.7rem}
 #bellBtn.ring svg{animation:ring 1.6s ease-in-out infinite;transform-origin:50% 0}
 body.rm #bellBtn.ring svg{animation:none}
@@ -384,6 +387,7 @@ body.rm #bellBtn.ring svg{animation:none}
     <div class="stat"><b id="wsLine">0</b><span>Words · Skips</span></div>
     <div style="text-align:center"><span class="pill" id="topInfo"></span></div>
     <div class="stat"><b class="timer" id="timer"></b><span>Time</span></div>
+    <button class="alt tool-small hidden" id="roomBell" type="button" aria-label="Notifications" title="Notifications" style="position:relative"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="roomBadge" class="fr-badge hidden"></span></button>
     <button class="alt tool-small" id="leaveBtn">Leave</button>
   </div>
 
@@ -2560,6 +2564,7 @@ let NS = null, R = null, role = null, code = "", me = getPlayerId(), myName = ""
 let S = null, seqSeen = -1, recvAt = 0, lastWordNo = -1, lastFxId = -1, lastNoticeId = -1;
 let seq = 0;
 let myWordInfo = null;
+let lastInk = 0;
 let lastWordAsk = 0;
 let helloLoop = null, tickLoop = null, hostLoop = null, clockLoop = null;
 let H = {};
@@ -2574,7 +2579,10 @@ function drawerList() {
 }
 // Take-turns mode: the drawer passes to the next present player, in join order, after every word.
 function nextDrawer() {
-  const ids = S.turnMode === "rotate" ? S.players.map(p => p.id) : drawerList();
+  let ids = S.turnMode === "rotate" ? S.players.map(p => p.id) : drawerList();
+  // Players marked away (they let their turn pass without drawing) are skipped until they act again.
+  const here = ids.filter(id => !(H.away && H.away[id]));
+  if (here.length) ids = here.includes(S.drawerId) || ids.indexOf(S.drawerId) < 0 ? here : here.concat(S.drawerId);
   if (!ids.length) return S.drawerId;
   return ids[(ids.indexOf(S.drawerId) + 1) % ids.length];
 }
@@ -2632,12 +2640,13 @@ async function connect() {
   R.on("state", d => { if (role !== "host" && d.from !== me) onState(d); });
   R.on("needword", d => { if (role === "host" && S && S.phase === "playing" && S.drawerId === d.from && H.drawerMsg) R.emit("word", Object.assign({ from: me, to: d.from }, H.drawerMsg)); });
   R.on("word", d => { if (d.from !== me && d.to === me) onWord(d); });
+  R.on("stroke", d => { if (role === "host" && S && d.from === S.drawerId) { H.lastDraw = Date.now(); if (H.away) delete H.away[d.from]; } });
   R.on("stroke", d => { if (d.from !== me && S && (S.phase === "free" || d.from === S.drawerId) && (d.n === undefined || d.n === S.wordNo)) enqueueSeg(d); });
   R.on("undo", d => { if (d.from !== me) { flushQ(); strokes = strokes.filter(s => s.sid !== d.sid); redraw(); } });
   R.on("clear", d => { if (d.from !== me) clearCanvas(); });
   R.on("restore", d => { if (d.from !== me) { flushQ(); strokes = d.strokes || []; redraw(); } });
   R.on("note", d => { if (d.from !== me && d.to === me) showNote(d.k); });
-  R.on("guess", d => { if (role === "host" && d.from !== me) doGuess(d.from, d.text); });
+  R.on("guess", d => { if (role === "host" && d.from !== me) { if (H.away) delete H.away[d.from]; doGuess(d.from, d.text); } });
   R.on("skip", d => { if (role === "host" && d.from !== me) doSkip(d.from); });
   R.on("lobbyready", d => { if (role === "host") setLobbyReady(d.from, d.on); });
   R.on("lobbymove", d => { if (role === "host") lobbyToggle(d.from); });
@@ -2758,11 +2767,27 @@ function onHello(d) {
   render();
 }
 // Remove anyone who has stopped checking in, so a closed tab can't hold up the game.
+const AWAY_MS = 40000;
 function hostTick() {
   if (role !== "host" || !S) return;
   if (S.phase === "ready") { checkReady(); if (S.phase !== "ready") return; }
   H.seen = H.seen || {};
   const now = Date.now();
+  // A drawer who stays on the page but never draws would stall the game: pass the pen on.
+  if (S.phase === "playing" && S.drawerId !== me && S.players.length > 1) {
+    const idleFor = now - Math.max(H.wordStart || 0, H.lastDraw || 0);
+    if (idleFor > AWAY_MS) {
+      const awayId = S.drawerId;
+      H.away = H.away || {}; H.away[awayId] = true;
+      pushLog(nameOf(awayId), "(away, the pen was passed on)", "away", 0);
+      const others = S.players.map(p => p.id).filter(id => id !== awayId);
+      S.drawers = (S.drawers || []).filter(id => id !== awayId);
+      if (!S.drawers.length) S.drawers = [others[0]];
+      S.drawerId = S.turnMode === "rotate" ? nextDrawer() : S.drawers[0];
+      beginWord();
+      return;
+    }
+  }
   const goneIds = S.players.filter(p => p.id !== me && now - (H.seen[p.id] || 0) > 20000).map(p => p.id);
   if (goneIds.length) {
     S.players = S.players.filter(p => !goneIds.includes(p.id));
@@ -3377,9 +3402,10 @@ function renderLog() {
   const rows = (S.log || []).slice().reverse().slice(0, 12).map(x => {
     const tag = x.r === "correct" ? "<span class=\"gain\">✓ +" + x.p + "</span>"
       : x.r === "skip" ? "<span class=\"loss\">skipped −5</span>"
+      : x.r === "away" ? "<span class=\"muted\">away</span>"
       : x.r === "close" ? "<span style=\"color:#b7791f\">close</span>" : "<span class=\"muted\">✗</span>";
     const sw = x.w ? (textFor(x.w, myLang) || x.w.en) : "";
-    const body = x.r === "skip" && sw ? ({ en: "skipped, the word was ", pt: "pulou, a palavra era ", es: "saltó, la palabra era ", fr: "passé, le mot était " }[uiL()]) + sw : x.t;
+    const body = x.r === "away" ? ({ en: "was away, the pen was passed on", pt: "estava ausente, a caneta passou adiante", es: "estaba ausente, el lápiz pasó al siguiente", fr: "était absent, le crayon est passé" }[uiL()]) : x.r === "skip" && sw ? ({ en: "skipped, the word was ", pt: "pulou, a palavra era ", es: "saltó, la palabra era ", fr: "passé, le mot était " }[uiL()]) + sw : x.t;
     return "<div><span data-noi18n>" + esc(x.n) + ": " + esc(body) + "</span> " + tag + "</div>";
   });
   $("logBox").innerHTML = "<div style=\"font-weight:900;margin-bottom:4px\">Guesses</div>" + (rows.join("") || "<div class=\"muted\">None yet</div>");
@@ -3594,6 +3620,7 @@ cv.onpointerdown = e => {
   curSid = me + "-" + rand();
   const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: lastPt.x + 0.01, y1: lastPt.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 };
   drawSeg(seg);
+  lastInk = Date.now();
   R.emit("stroke", seg);
 };
 cv.onpointermove = e => {
@@ -3608,6 +3635,7 @@ cv.onpointermove = e => {
   const p = pos(e);
   const seg = { from: me, sid: curSid, x0: lastPt.x, y0: lastPt.y, x1: p.x, y1: p.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 };
   drawSeg(seg);
+  lastInk = Date.now();
   R.emit("stroke", seg);
   lastPt = p;
 };
@@ -3620,6 +3648,7 @@ cv.onpointerup = cv.onpointercancel = () => {
   const end = m.end || m.start;
   const seg = { from: me, sid: m.sid, x0: m.start.x, y0: m.start.y, x1: end.x, y1: end.y, c: color, w: size, t: Date.now(), n: S ? S.wordNo : 0 };
   drawSeg(seg);
+  lastInk = Date.now();
   R.emit("stroke", seg);
 };
 
@@ -3756,6 +3785,7 @@ renderTiles();
     ["New password (8+ characters)", "Nova senha (8+ caracteres)", "Nueva contraseña (8+ caracteres)", "Nouveau mot de passe (8 caractères min.)"],
     ["Set new password", "Definir nova senha", "Establecer nueva contraseña", "Définir le nouveau mot de passe"],
     ["Your profile", "Seu perfil", "Tu perfil", "Votre profil"],
+    ["away", "ausente", "ausente", "absent"],
     ["Report a problem", "Relatar um problema", "Reportar un problema", "Signaler un problème"],
     ["Tell us what went wrong. We attach the last few guesses and the game settings so we can find it.", "Conte o que deu errado. Anexamos os últimos palpites e as configurações do jogo para encontrarmos o problema.", "Cuéntanos qué salió mal. Adjuntamos los últimos intentos y los ajustes del juego para encontrarlo.", "Dites-nous ce qui s'est mal passé. Nous joignons les dernières réponses et les réglages de la partie pour trouver le problème."],
     ["What happened?", "O que aconteceu?", "¿Qué pasó?", "Que s'est-il passé ?"],
@@ -4451,6 +4481,9 @@ renderTiles();
     $f("bellBadge").textContent = n;
     $f("bellBadge").classList.toggle("hidden", !n);
     $f("bellBtn").classList.toggle("ring", n > 0);
+    $f("roomBadge").textContent = n;
+    $f("roomBadge").classList.toggle("hidden", !n);
+    $f("roomBell").classList.toggle("ring", n > 0);
   }
 
   async function refresh() {
@@ -4485,6 +4518,7 @@ renderTiles();
   function start() {
     $f("friendsBtn").classList.remove("hidden");
     $f("bellBtn").classList.remove("hidden");
+    $f("roomBell").classList.remove("hidden");
     refresh();
     if (!timer) timer = setInterval(() => { if (!document.hidden || Math.random() < 0.3) refresh(); }, 5000);
     let pending = null;
@@ -4494,6 +4528,7 @@ renderTiles();
   function stop() {
     $f("friendsBtn").classList.add("hidden");
     $f("bellBtn").classList.add("hidden");
+    $f("roomBell").classList.add("hidden");
     clearInterval(timer); timer = null; st = null;
     $f("frToast").innerHTML = ""; renderBadge();
   }
@@ -4513,7 +4548,7 @@ renderTiles();
     refresh();
   }
   $f("friendsBtn").onclick = openFriends;
-  $f("bellBtn").onclick = () => { window.esOpenMenu("notifPanel"); renderNotifs(); refresh(); };
+  $f("bellBtn").onclick = $f("roomBell").onclick = () => { window.esOpenMenu("notifPanel"); renderNotifs(); refresh(); };
   $f("inviteBtn").onclick = () => {
     if (!window.esUser) { window.esOpenMenu("loginPanel"); return; }
     openFriends();
