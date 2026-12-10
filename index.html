@@ -2324,9 +2324,11 @@ function lev(a, b) {
   return prev[b.length];
 }
 // Singular/plural counts as the same word: "waffles" matches "waffle", "pants" matches "pant".
+const squash = x => x.replace(/[\s\-\u2010-\u2015]+/g, "");
 function sameWord(g, ans) {
   const a = fold(g), b = fold(ans);
   if (!a || !b) return false;
+  if (squash(a) === squash(b)) return true;
   if (a === b) return true;
   const forms = x => { const o = [x]; if (x.length > 3 && x.endsWith("s")) o.push(x.slice(0, -1)); if (x.length > 4 && x.endsWith("es")) o.push(x.slice(0, -2)); return o; };
   const fb = forms(b);
@@ -2335,7 +2337,7 @@ function sameWord(g, ans) {
 function isClose(g, ans) {
   const a = fold(g), b = fold(ans);
   if (!a || a === b || sameWord(g, ans)) return false;
-  if (lev(a, b) <= 1) return true;
+  if (lev(squash(a), squash(b)) <= 1) return true;
   if (a.length === b.length) {
     const d = [];
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i);
