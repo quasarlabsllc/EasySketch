@@ -3424,7 +3424,7 @@ function render() {
     $("hostLockBtn").classList.toggle("hidden", !isHost && !S.hostLock);
     $("lobbyLists").textContent = S.listsText || "";
     $("modeDesc").textContent = vs ? "" : S.turnMode === "rotate" ? "The drawer changes after every word." : "One person draws for the whole round.";
-    $("lobbyText").textContent = S.players.length < 2 ? (isHost ? "Share this code with your partner." : "Waiting for more players…")
+    $("lobbyText").textContent = S.players.length < 2 ? (isHost ? "" : "Waiting for more players…")
       : !laneOk ? (vs ? "Versus needs at least 2 players on each team." : S.turnMode === "rotate" ? "Put at least one player on the Draws side." : "Put exactly one player on the Draws side to start.")
       : lr[me] ? (waiting.length ? "Waiting for " + waiting.map(p => p.name).join(", ") + " to press Ready." : "Starting…")
       : "Press Ready when you're set.";
