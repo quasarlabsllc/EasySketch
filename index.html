@@ -535,6 +535,7 @@ body.rm #bellBtn.ring svg{animation:none}
           <button class="alt tool-small" id="undoBtn">Undo</button>
           <button class="alt tool-small" id="redoBtn">Redo</button>
           <button class="alt tool-small tool-icon" id="pickBtn" title="Color picker: tap a color on the drawing"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M14.5 5.5l4 4-8.2 8.2-4.3.3.3-4.3z" fill="#ffffff" stroke="#2b2d42" stroke-width="1.5" stroke-linejoin="round"/><path d="M16 4.5a2.1 2.1 0 0 1 3 3l-1.5 1.5-3-3z" fill="#2f7bff" stroke="#2b2d42" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 19l-1 2" stroke="#2b2d42" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+          <button class="alt tool-small tool-icon" id="fillBtn" title="Fill: tap an area to fill it with the current color"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 11.5 11.2 5.3a2 2 0 0 1 2.8 0l4.2 4.2a2 2 0 0 1 0 2.8L12 18.5a2 2 0 0 1-2.8 0L5 14.3a2 2 0 0 1 0-2.8z" fill="#ffffff" stroke="#2b2d42" stroke-width="1.5" stroke-linejoin="round"/><path d="M5.5 11.5h12.3" stroke="#2b2d42" stroke-width="1.5"/><path d="M20 14.5c1.2 1.8 1.8 2.8 1.8 3.7a1.8 1.8 0 0 1-3.6 0c0-.9.6-1.9 1.8-3.7z" fill="#2f7bff" stroke="#2b2d42" stroke-width="1.2"/></svg></button>
           <button class="alt tool-small tool-icon" id="eraseBtn" title="Eraser"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 15.5 11.5 7a2.1 2.1 0 0 1 3 0l3.5 3.5a2.1 2.1 0 0 1 0 3L13 21H8.5L3 15.5z" fill="#f4a0b5" stroke="#8a3050" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 21H20" stroke="#8a3050" stroke-width="1.5" stroke-linecap="round"/><path d="M6.5 13.5l5 5" stroke="#8a3050" stroke-width="1.5"/></svg></button>
           <button class="alt tool-small" id="clearBtn">Clear</button>
           <button class="alt tool-small hidden" id="endFreeBtn">Lobby</button>
@@ -3389,7 +3390,7 @@ function render() {
     const mayDraw = canDraw();
     if (!mayDraw) { drawing = false; lineMode = null; }
     document.querySelector(".tools").classList.toggle("hidden", !mayDraw && (phase === "playing" || phase === "reveal"));
-    cv.style.cursor = mayDraw ? (pickMode ? "copy" : "crosshair") : "default";
+    cv.style.cursor = mayDraw ? (pickMode ? "copy" : fillMode ? "cell" : "crosshair") : "default";
     cv.style.touchAction = mayDraw ? "none" : "auto";
   }
   $("timer").textContent = phase === "free" ? "" : ((phase === "playing" || phase === "reveal") ? $("timer").textContent : fmtClock(ROUND_MS / 1000));
@@ -3673,7 +3674,7 @@ const cv = $("cv");
 const ctx = cv.getContext("2d");
 ctx.lineCap = "round";
 ctx.lineJoin = "round";
-let drawing = false, lastPt = null, color = "#000000", size = 8, curSid = null, pickMode = false;
+let drawing = false, lastPt = null, color = "#000000", size = 8, curSid = null, pickMode = false, fillMode = false;
 let strokes = [];
 const DEFAULT_PALETTE = ["#000000", "#ffffff", "#888888", "#8b5a2b", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"];
 let PALETTE = DEFAULT_PALETTE.slice();
@@ -3708,7 +3709,47 @@ function pumpQ() {
   else if (!inQ.length && qBase && now - (qBase.local + 5000) > 0) qBase = null;
 }
 function flushQ() { while (inQ.length) drawSeg(inQ.shift()); }
+// Paint bucket: flood-fills the area under the click. Stored as a one-point "stroke" so undo,
+// redo and syncing work like any other stroke (everyone replays the same fill in the same order).
+function floodFill(d) {
+  const W = cv.width, H = cv.height;
+  const sx = Math.floor(d.x), sy = Math.floor(d.y);
+  if (sx < 0 || sy < 0 || sx >= W || sy >= H) return;
+  const img = ctx.getImageData(0, 0, W, H), px = img.data;
+  const rgb = i => { const a = px[i + 3]; return [(px[i] * a + 255 * (255 - a)) / 255, (px[i + 1] * a + 255 * (255 - a)) / 255, (px[i + 2] * a + 255 * (255 - a)) / 255]; };
+  const t = rgb((sy * W + sx) * 4);
+  const f = [1, 3, 5].map(k => parseInt(d.c.slice(k, k + 2), 16));
+  if (Math.abs(t[0] - f[0]) + Math.abs(t[1] - f[1]) + Math.abs(t[2] - f[2]) < 12) return;
+  const diff = i => { const c = rgb(i); return Math.abs(c[0] - t[0]) + Math.abs(c[1] - t[1]) + Math.abs(c[2] - t[2]); };
+  const seen = new Uint8Array(W * H);
+  const stack = [sx, sy];
+  while (stack.length) {
+    const y = stack.pop(), x0 = stack.pop();
+    let x = x0;
+    while (x >= 0 && !seen[y * W + x] && diff((y * W + x) * 4) <= 110) x--;
+    x++;
+    let up = false, dn = false;
+    while (x < W && !seen[y * W + x] && diff((y * W + x) * 4) <= 110) {
+      seen[y * W + x] = 1;
+      if (y > 0) { const ok = !seen[(y - 1) * W + x] && diff(((y - 1) * W + x) * 4) <= 110; if (ok && !up) { stack.push(x, y - 1); up = true; } else if (!ok) up = false; }
+      if (y < H - 1) { const ok = !seen[(y + 1) * W + x] && diff(((y + 1) * W + x) * 4) <= 110; if (ok && !dn) { stack.push(x, y + 1); dn = true; } else if (!ok) dn = false; }
+      x++;
+    }
+  }
+  const put = i => { px[i] = f[0]; px[i + 1] = f[1]; px[i + 2] = f[2]; px[i + 3] = 255; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!seen[y * W + x]) continue;
+    put((y * W + x) * 4);
+    // cover the light antialiased fringe next to a line, but never the line itself
+    for (const [nx, ny] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx]) continue;
+      if (diff((ny * W + nx) * 4) <= 330) put((ny * W + nx) * 4);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
 function paint(d) {
+  if (d.fill) { floodFill(d); return; }
   ctx.strokeStyle = d.c;
   ctx.lineWidth = d.w;
   ctx.beginPath();
@@ -3764,6 +3805,12 @@ function pickAt(e) {
   $("pickBtn").classList.remove("on");
   cv.style.cursor = "crosshair";
 }
+function setFill(on) {
+  fillMode = on;
+  $("fillBtn").classList.toggle("on", on);
+  if (on) { pickMode = false; $("pickBtn").classList.remove("on"); }
+  cv.style.cursor = on ? "cell" : "crosshair";
+}
 function canDraw() {
   if (!S) return false;
   return S.phase === "free" || (S.phase === "playing" && S.drawerId === me);
@@ -3773,6 +3820,14 @@ let lineMode = null;
 cv.onpointerdown = e => {
   if (pickMode) { pickAt(e); return; }
   if (!canDraw()) return;
+  if (fillMode) {
+    const p = pos(e);
+    const seg = { from: me, sid: me + "-" + rand(), fill: 1, x: p.x, y: p.y, c: color, t: Date.now(), n: S ? S.wordNo : 0 };
+    drawSeg(seg);
+    lastInk = Date.now();
+    R.emit("stroke", seg);
+    return;
+  }
   if (e.shiftKey) {
     lineMode = { start: pos(e), end: null, base: ctx.getImageData(0, 0, cv.width, cv.height), sid: me + "-" + rand() };
     cv.setPointerCapture(e.pointerId);
@@ -3845,11 +3900,13 @@ window.esPalette = {
 $("customColor").oninput = e => { color = e.target.value; document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel")); };
 document.querySelectorAll("[data-size]").forEach(b => b.onclick = () => {
   size = +b.dataset.size;
+  setFill(false);
   document.querySelectorAll(".sz").forEach(x => x.classList.remove("sel"));
   b.classList.add("sel");
 });
 $("eraseBtn").onclick = () => {
   color = "#ffffff"; size = 22;
+  setFill(false);
   document.querySelectorAll(".sz").forEach(x => x.classList.remove("sel"));
   document.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
 };
@@ -3876,9 +3933,21 @@ $("redoBtn").onclick = redoLast;
 $("pickBtn").onclick = () => {
   if (!canDraw()) return;
   pickMode = !pickMode;
+  if (pickMode) fillMode = false, $("fillBtn").classList.remove("on");
   $("pickBtn").classList.toggle("on", pickMode);
   cv.style.cursor = pickMode ? "copy" : "crosshair";
 };
+$("fillBtn").onclick = () => { if (canDraw()) setFill(!fillMode); };
+// Keyboard: Ctrl/Cmd+Z undo, Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redo (not while typing a guess).
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const tg = e.target, tag = tg && tg.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (tg && tg.isContentEditable)) return;
+  const k = e.key.toLowerCase();
+  if (!canDraw()) return;
+  if (k === "z" && !e.shiftKey) { e.preventDefault(); undoLast(); }
+  else if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redoLast(); }
+});
 
 // ---------- player actions ----------
 $("guessBtn").onclick = sendGuess;
