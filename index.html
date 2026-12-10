@@ -63,6 +63,9 @@ label{display:block;font-size:.9rem;font-weight:800;color:var(--ink);margin-bott
 .pill{display:inline-block;background:var(--blue);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:.85rem}
 .notice{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:16px;z-index:30;font-weight:700;max-width:90%;text-align:center;box-shadow:0 6px 18px #0004}
 .log{background:#fff;border-radius:18px;padding:10px 12px;margin:12px 0;max-height:150px;overflow:auto;box-shadow:0 0 0 2px var(--line),0 3px 0 2px var(--line);font-size:.85rem;font-weight:600}
+#countdown{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(255,248,231,.88);z-index:50;font-size:11rem;font-weight:900;color:#ff7a59;text-shadow:0 6px 0 #2b2d42}
+#countdown span{animation:cdpop .9s ease-out}
+@keyframes cdpop{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
 .float{position:fixed;left:50%;top:40%;font-size:2.6rem;font-weight:900;animation:up 1.2s forwards;pointer-events:none;z-index:20}
 .bigpop{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(3rem,14vw,9rem);font-weight:900;color:transparent;-webkit-text-stroke:2px #333;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:25;animation:bigpop 1.4s ease-out forwards}
 @keyframes bigpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:.5;transform:translate(-50%,-50%) scale(1.05)}70%{opacity:.5}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
@@ -264,6 +267,7 @@ body.rm #bellBtn.ring svg{animation:none}
 </style>
 </head>
 <body>
+<div id="countdown" class="hidden"><span id="countdownNum"></span></div>
 <div class="app">
 <div class="hdr"><h1>Easy Sketch 🎨</h1><div id="hdrBtns" class="hdr-btns"><button id="signinBtn" class="acct-pill" type="button">Sign in</button><button id="bellBtn" class="acct-pill hidden" type="button" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellBadge" class="fr-badge hidden"></span></button><button id="profileBtn" class="acct-pill hidden" type="button"></button><button id="friendsBtn" class="acct-pill hidden" type="button">Friends</button><button id="howBtn" class="acct-pill" type="button">How to play</button><button id="settingsBtn" class="acct-pill" type="button">Settings</button></div></div>
 <div id="status" class="status hidden"></div>
@@ -2915,6 +2919,19 @@ $("modeSel").onchange = () => {
   broadcast(); render();
 };
 
+let cdTimer = null;
+function startCountdown() {
+  if (role !== "host" || !S || S.phase !== "lobby" || cdTimer) return;
+  if (S.players.length < 2) { status("Your partner needs to join before you start.", true); return; }
+  S.cd = 3; broadcast(); render();
+  cdTimer = setInterval(() => {
+    S.cd--;
+    if (S.cd > 0) { broadcast(); render(); return; }
+    clearInterval(cdTimer); cdTimer = null; S.cd = 0;
+    startGame();
+    if (S.phase === "lobby") { broadcast(); render(); }
+  }, 1000);
+}
 function startGame() {
   if (role !== "host" || !S || S.phase !== "lobby") return;
   if (S.players.length < 2) { status("Your partner needs to join before you start.", true); return; }
@@ -2941,7 +2958,7 @@ function startGame() {
   myWordInfo = null;
   beginGame();
 }
-$("startBtn").onclick = startGame;
+$("startBtn").onclick = startCountdown;
 function lobbyLanesOk() {
   if (isVs()) return teamsOk();
   const d = S.drawers || [];
@@ -2950,7 +2967,7 @@ function lobbyLanesOk() {
   return S.players.length >= 2 && r >= 1 && (S.turnMode === "rotate" ? l >= 1 : l === 1);
 }
 function maybeAutoStart() {
-  if (role === "host" && S && S.phase === "lobby" && lobbyLanesOk() && S.players.every(p => S.lobbyReady && S.lobbyReady[p.id])) { startGame(); return true; }
+  if (role === "host" && S && S.phase === "lobby" && lobbyLanesOk() && S.players.every(p => S.lobbyReady && S.lobbyReady[p.id])) { startCountdown(); return !!cdTimer; }
   return false;
 }
 function setLobbyReady(id, on) {
@@ -3329,6 +3346,9 @@ function updateClocks() {
 
 function render() {
   if (!S) return;
+  const cdOn = S.phase === "lobby" && S.cd > 0;
+  $("countdown").classList.toggle("hidden", !cdOn);
+  if (cdOn && $("countdownNum").textContent !== String(S.cd)) { const n = $("countdownNum"); n.textContent = S.cd; n.style.animation = "none"; void n.offsetWidth; n.style.animation = ""; }
   const isHost = role === "host";
   const phase = S.phase;
   const inRound = phase === "playing" || phase === "reveal" || phase === "ready";
