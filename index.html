@@ -469,7 +469,7 @@ body.rm #bellBtn.ring svg{animation:none}
   <!-- lobby -->
   <div class="card hidden" id="lobbyBox">
     <div class="muted">Room code</div>
-    <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="alt fit" id="shareBtn" type="button">Share link</button><button class="alt fit" id="inviteBtn" type="button">Invite friend</button></div></div>
+    <div class="row" style="align-items:center"><div class="code" id="codeShow"></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="alt fit" id="shareBtn" type="button">Share link</button><button class="alt fit" id="inviteBtn" type="button">Invite friend</button><button class="alt fit" id="roomBoardBtn" type="button">Leaderboard</button></div></div>
     <div class="row" style="align-items:center;justify-content:space-between;margin-top:10px"><div class="muted">Word lists</div><button class="alt fit" id="hostLockBtn" type="button" style="padding:4px 12px;font-size:.8rem">Host decides</button></div>
     <div id="lobbyTiles" class="tiles"></div>
     <p id="lobbyLists" class="muted" style="margin:2px 0 6px"></p>
@@ -577,11 +577,17 @@ body.rm #bellBtn.ring svg{animation:none}
     <div id="overWord" class="mid" data-noi18n style="font-weight:800"></div>
     <p class="muted" id="overRanked"></p>
     <div id="overBoard" class="hidden" data-noi18n></div>
-    <div class="row"><button id="againBtn">Lobby</button></div>
+    <div class="row"><button id="againBtn">Lobby</button><button id="overBoardBtn" class="alt">Leaderboard</button></div>
   </div>
 </div>
 </div>
 
+<div id="lbModal" class="modal hidden"><div class="modal-card">
+  <div class="section-title">Leaderboard</div>
+  <div class="boardsel"><select id="rbMode" class="boardmode" aria-label="Leaderboard mode"><option value="all">All modes</option><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><select id="rbList" class="boardmode" aria-label="Leaderboard word list"><option value="general">General</option><option value="animals">Animals</option><option value="food">Food and drink</option><option value="actions">Actions</option><option value="locations">Locations</option><option value="jobs">Jobs</option><option value="all">All lists (overall)</option><option value="casual">Casual (custom lists)</option></select></div>
+  <div id="rbBoard"></div>
+  <button id="rbClose" class="alt big" style="margin-top:10px">Close</button>
+</div></div>
 <div id="flash"></div>
 <div id="frToast"></div>
 <div id="noticeBox" class="notice hidden"></div>
@@ -3894,18 +3900,20 @@ function renderLog() {
 // ---------- leaderboard ----------
 // ---------- leaderboard ----------
 let savedThisRound = false;
-$("boardMode").onchange = loadBoard;
-$("boardList2").onchange = loadBoard;
+$("boardMode").onchange = () => loadBoard();
+$("boardList2").onchange = () => loadBoard();
 $("lobbyTeam").onchange = () => {
   if (role !== "host" || !S) return;
   S.teamName = $("lobbyTeam").value.trim().slice(0, 30);
   broadcast();
   render();
 };
-async function loadBoard() {
-  const list = $("boardList");
+async function loadBoard(listEl, modeEl, listSel) {
+  // Used by the home leaderboard (no arguments) and by the in-room pop-up.
+  const list = listEl && listEl.nodeType === 1 ? listEl : $("boardList");
+  const modeV = (listEl && listEl.nodeType === 1 ? modeEl : $("boardMode")).value, listV = (listEl && listEl.nodeType === 1 ? listSel : $("boardList2")).value;
   try {
-    const r = await fetch("/api/scores?play=" + encodeURIComponent($("boardMode").value) + "&list=" + encodeURIComponent($("boardList2").value));
+    const r = await fetch("/api/scores?play=" + encodeURIComponent(modeV) + "&list=" + encodeURIComponent(listV));
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || "failed");
     const rowsHtml = [];
@@ -3918,7 +3926,7 @@ async function loadBoard() {
       }
       const names = String(x.players || "").split(" + ").filter(Boolean).map(esc).join(" · ");
       const LBL = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", locations: "Locations", jobs: "Jobs", casual: "Casual" };
-      const tag = ($("boardList2").value === "all" || $("boardMode").value === "all") ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (LBL[x.list] || "") + "</small>" + ($("boardMode").value === "all" ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (x.play === "rotate" ? "Pass the pen" : "One artist") + "</small>" : "") : "";
+      const tag = (listV === "all" || modeV === "all") ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (LBL[x.list] || "") + "</small>" + (modeV === "all" ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (x.play === "rotate" ? "Pass the pen" : "One artist") + "</small>" : "") : "";
       rowsHtml.push("<details class=\"lb-item\"><summary class=\"lb-row\">" + rank + "<span class=\"lb-team\">" + esc(x.team) + tag + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>");
     }
     list.innerHTML = "<div class=\"lb\"><div class=\"lb-row lb-head\"><span></span><span>Team</span><span class=\"lb-num\">Points</span><span class=\"lb-num\">Words</span><span class=\"lb-num\">Skips</span></div>" + rowsHtml.join("") + "</div>" + (j.rows.length ? "" : "<p class=\"muted\">No ranked games yet.</p>");
@@ -3986,6 +3994,18 @@ async function autoSave() {
   }
 }
 loadBoard();
+// In-room leaderboard pop-up: opens on the list and mode you are playing, so you can see the record to beat.
+function openRoomBoard() {
+  const casual = S && S.phase !== "lobby" ? !S.ranked : picked.size > 0;
+  $("rbList").value = casual ? "casual" : ((S && S.phase !== "lobby" && S.listKey) || rankedKey || "general");
+  $("rbMode").value = S && S.turnMode === "rotate" ? "rotate" : "one";
+  $("lbModal").classList.remove("hidden");
+  loadBoard($("rbBoard"), $("rbMode"), $("rbList"));
+}
+$("roomBoardBtn").onclick = $("overBoardBtn").onclick = openRoomBoard;
+$("rbMode").onchange = $("rbList").onchange = () => loadBoard($("rbBoard"), $("rbMode"), $("rbList"));
+$("rbClose").onclick = () => $("lbModal").classList.add("hidden");
+$("lbModal").addEventListener("pointerdown", e => { if (e.target === $("lbModal")) $("lbModal").classList.add("hidden"); });
 
 // ---------- drawing ----------
 const cv = $("cv");
