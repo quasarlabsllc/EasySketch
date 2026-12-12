@@ -4229,6 +4229,7 @@ renderTiles();
     ["Copied", "Copiado", "Copiado", "Copié"],
     ["Invite", "Convidar", "Invitar", "Inviter"],
     ["Invited ✓", "Convidado ✓", "Invitado ✓", "Invité ✓"],
+    ["Invite again", "Convidar de novo", "Invitar otra vez", "Inviter à nouveau"],
     ["Join", "Entrar", "Unirse", "Rejoindre"],
     ["Dismiss", "Dispensar", "Descartar", "Ignorer"],
     ["Accept", "Aceitar", "Aceptar", "Accepter"],
@@ -4785,7 +4786,7 @@ renderTiles();
   const $f = id => document.getElementById(id);
   const COLORS = { coral: "#ff7a59", blue: "#378ADD", teal: "#1D9E75", gold: "#c98a00", plum: "#8a4fb5", green: "#4caf50", pink: "#e0609a", slate: "#5c5f7a" };
   let st = null, timer = null, busy = false;
-  const hiddenReq = new Set(), notified = new Set(), invitedNow = new Set();
+  const hiddenReq = new Set(), notified = new Set(), invitedCount = {};
 
   async function call(action, body) {
     const r = await fetch("/api/friends?action=" + action, {
@@ -4818,7 +4819,8 @@ renderTiles();
   const items = () => {
     if (!st) return [];
     const out = [];
-    st.invites.forEach(inv => out.push({ key: "i" + inv.id, who: inv.from, text: inv.from.name + " invited you to play",
+    const seenInv = new Set();
+    st.invites.slice().reverse().filter(inv => { const k = inv.from.id + ":" + inv.room; if (seenInv.has(k)) return false; seenInv.add(k); return true; }).reverse().forEach(inv => out.push({ key: "i" + inv.id, who: inv.from, text: inv.from.name + " invited you to play",
       yes: ["Join", () => joinInvite(inv)], no: ["Dismiss", async () => { try { await call("dismiss", { inviteId: inv.id }); } catch (e) {} refresh(); }] }));
     st.incoming.forEach(r => out.push({ key: "r" + r.id, who: r, text: r.name + " wants to be your friend",
       yes: ["Accept", async () => { try { await call("respond", { id: r.id, accept: true }); } catch (e) {} refresh(); }],
@@ -4830,13 +4832,16 @@ renderTiles();
     const box = $f("frToast");
     const t = document.createElement("div"); t.className = "t";
     const m = document.createElement("span"); m.className = "m"; m.textContent = it.text;
+    t.dataset.key = it.key;
     const gone = () => t.remove();
+    // Stays until you tap Join or Later. Later hides it here; it stays in the bell until you dismiss it.
     t.append(m, btn(it.yes[0], "", () => { gone(); it.yes[1](); }), btn("Later", "alt", gone));
     box.appendChild(t);
-    setTimeout(gone, 9000);
   }
   function renderToasts() {
-    items().forEach(it => { if (!toasted.has(it.key)) { toasted.add(it.key); showToast(it); } });
+    const all = items(), live = new Set(all.map(it => it.key));
+    $f("frToast").querySelectorAll(".t").forEach(t => { if (!live.has(t.dataset.key)) t.remove(); }); // expired or answered elsewhere
+    all.forEach(it => { if (!toasted.has(it.key)) { toasted.add(it.key); showToast(it); } });
   }
   function renderNotifs() {
     const list = $f("ntList"); list.innerHTML = "";
@@ -4879,9 +4884,10 @@ renderTiles();
       row.append(dot, avatar(f), nm);
       if (inRoom) {
         const key = f.id + ":" + roomCode();
-        const done = invitedNow.has(key);
-        const b = btn(done ? "Invited ✓" : "Invite", done ? "alt" : "", async () => {
-          try { await call("invite", { id: f.id, room: roomCode() }); invitedNow.add(key); } catch (e) { $f("frMsg").textContent = e.message; }
+        const n = invitedCount[key] || 0, done = n >= 3;
+        const b = btn(done ? "Invited ✓" : n ? "Invite again" : "Invite", n ? "alt" : "", async () => {
+          $f("frMsg").textContent = "";
+          try { const r = await call("invite", { id: f.id, room: roomCode() }); invitedCount[key] = Math.max((invitedCount[key] || 0) + 1, (r && r.sent) || 0); } catch (e) { $f("frMsg").textContent = e.message; if (/already invited/i.test(e.message)) invitedCount[key] = 3; }
           renderPanel();
         });
         b.disabled = done;

@@ -9,7 +9,8 @@ const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
 
 const ONLINE_SECONDS = 25;
-const INVITE_MINUTES = 10;
+const INVITE_MINUTES = 30;
+const MAX_INVITES = 3; // unanswered invites from one friend to the same room
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 let sql = null;
@@ -191,10 +192,15 @@ module.exports = async (req, res) => {
       if (!Number.isFinite(id) || !/^[A-Z0-9]{3,6}$/.test(room)) return bad(res, "Bad request.");
       const f = await q`SELECT 1 FROM easysketch_friends WHERE user_id = ${user.id} AND friend_id = ${id} AND status = 'accepted'`;
       if (!f[0]) return bad(res, "You can only invite friends.");
-      const recent = await q`SELECT 1 FROM easysketch_invites
-        WHERE from_id = ${user.id} AND to_id = ${id} AND room = ${room} AND created_at > now() - interval '1 minute'`;
-      if (!recent[0]) await q`INSERT INTO easysketch_invites (from_id, to_id, room) VALUES (${user.id}, ${id}, ${room})`;
-      return res.status(200).json({ ok: true });
+      // Re-inviting is allowed, up to MAX_INVITES unanswered invites per friend and room. A double tap
+      // within a few seconds counts once. Dismissing or joining clears the count.
+      const prior = await q`SELECT COUNT(*)::int AS n, COALESCE(MAX(EXTRACT(EPOCH FROM now() - created_at)), 999)::float AS age
+        FROM easysketch_invites
+        WHERE from_id = ${user.id} AND to_id = ${id} AND room = ${room} AND created_at > now() - make_interval(mins => ${INVITE_MINUTES})`;
+      if (prior[0].age < 5) return res.status(200).json({ ok: true, sent: prior[0].n });
+      if (prior[0].n >= MAX_INVITES) return bad(res, "You already invited them " + MAX_INVITES + " times. It's waiting in their notifications.");
+      await q`INSERT INTO easysketch_invites (from_id, to_id, room) VALUES (${user.id}, ${id}, ${room})`;
+      return res.status(200).json({ ok: true, sent: prior[0].n + 1, max: MAX_INVITES });
     }
 
     if (action === "dismiss") {
