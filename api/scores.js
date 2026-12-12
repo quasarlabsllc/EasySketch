@@ -92,7 +92,37 @@ module.exports = async (req, res) => {
         WHERE (${play}::text IS NULL OR play = ${play})
           AND (CASE WHEN ${list}::text IS NULL THEN list <> 'casual' ELSE list = ${list} END)
         ORDER BY score DESC, created_at ASC LIMIT 20`;
-      return res.status(200).json({ rows });
+      // Where do you stand on this board? Signed-in: your best game on any account-linked save.
+      // Otherwise: the best game saved under the team name you pass.
+      let you = null;
+      const total = (await q`SELECT COUNT(*)::int AS n FROM easysketch_scores
+        WHERE (${play}::text IS NULL OR play = ${play})
+          AND (CASE WHEN ${list}::text IS NULL THEN list <> 'casual' ELSE list = ${list} END)`)[0].n;
+      const uid = await currentUserId(q, req);
+      const team = String((req.query && req.query.team) || "").trim().slice(0, 30);
+      let best = [];
+      if (uid) {
+        best = await q`SELECT s.id, s.team, s.score, s.words, s.skips, s.list, s.play, s.created_at
+          FROM easysketch_score_players p JOIN easysketch_scores s ON s.id = p.score_id
+          WHERE p.user_id = ${uid} AND (${play}::text IS NULL OR s.play = ${play})
+            AND (CASE WHEN ${list}::text IS NULL THEN s.list <> 'casual' ELSE s.list = ${list} END)
+          ORDER BY s.score DESC, s.created_at ASC LIMIT 1`;
+      }
+      if (!best[0] && team) {
+        best = await q`SELECT id, team, score, words, skips, list, play, created_at FROM easysketch_scores
+          WHERE lower(team) = lower(${team}) AND (${play}::text IS NULL OR play = ${play})
+            AND (CASE WHEN ${list}::text IS NULL THEN list <> 'casual' ELSE list = ${list} END)
+          ORDER BY score DESC, created_at ASC LIMIT 1`;
+      }
+      if (best[0]) {
+        const b = best[0];
+        const ahead = await q`SELECT COUNT(*)::int AS n FROM easysketch_scores
+          WHERE (${play}::text IS NULL OR play = ${play})
+            AND (CASE WHEN ${list}::text IS NULL THEN list <> 'casual' ELSE list = ${list} END)
+            AND (score > ${b.score} OR (score = ${b.score} AND created_at < ${b.created_at}))`;
+        you = { team: b.team, score: b.score, words: b.words, skips: b.skips, list: b.list, play: b.play, rank: ahead[0].n + 1 };
+      }
+      return res.status(200).json({ rows, total, you });
     }
 
     if (req.method === "POST" && req.query && req.query.action === "claim") {
