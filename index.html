@@ -402,14 +402,14 @@ body.rm #bellBtn.ring svg{animation:none}
     <div id="tiles" class="tiles"></div>
     <button id="newListBtn" class="alt" style="margin-top:10px;width:100%">+ Create a new word list</button>
     <button id="browseBtn" class="alt" style="margin-top:8px;width:100%">Find lists from others</button>
-    <p class="muted" style="margin:10px 2px 0">Pick one ranked list. Custom lists are casual and don't count for the leaderboard.</p>
+    <p class="muted" style="margin:10px 2px 0">Pick one ranked list. Custom lists are casual and go on the Casual leaderboard.</p>
   </div>
 
   </div>
   <div class="home-col">
   <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
-    <div class="boardsel"><select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><select id="boardList2" class="boardmode" aria-label="Leaderboard word list"><option value="general">General</option><option value="animals">Animals</option><option value="food">Food and drink</option><option value="actions">Actions</option></select></div>
+    <div class="boardsel"><select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="all" selected>All modes</option><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><select id="boardList2" class="boardmode" aria-label="Leaderboard word list"><option value="all" selected>All lists</option><option value="general">General</option><option value="animals">Animals</option><option value="food">Food and drink</option><option value="actions">Actions</option><option value="casual">Casual (custom lists)</option></select></div>
     <div id="boardList"></div>
   </div>
 
@@ -3007,7 +3007,7 @@ $("endFreeBtn").onclick = () => {
 };
 $("againBtn").onclick = () => {
   if (role !== "host") return;
-  S.last = S.final ? { score: S.final.score, words: S.final.words, skips: S.final.skips, rank: S.ranked && S.result ? S.result.rank : 0 } : null;
+  S.last = S.final ? { score: S.final.score, words: S.final.words, skips: S.final.skips, rank: S.result ? S.result.rank : 0 } : null;
   S.phase = "lobby"; S.score = 0; S.teamScore = null; S.lobbyReady = {}; applyAutoMode();
   if (isVs()) ensureTeams();
   broadcast(); render();
@@ -3238,7 +3238,7 @@ function endRound() {
   S.final = { score: S.score, words: S.words, skips: S.skips || 0 };
   if (isVs()) S.final.teams = { A: S.teamScore.A, B: S.teamScore.B, wA: S.teamWords.A, wB: S.teamWords.B };
   S.lastWord = (H.cur && wasPlaying) ? { en: H.cur.en, pt: H.cur.pt, es: H.cur.es, fr: H.cur.fr } : null;
-  S.saveState = S.ranked ? "saving" : "casual"; S.result = null;
+  S.saveState = S.final.teams ? "casual" : "saving"; S.result = null;
   broadcast(); render();
   autoSave().then(() => { if (S && S.phase === "over") { broadcast(); render(); } });
 }
@@ -3479,8 +3479,8 @@ function render() {
     else $("overText").textContent = "Team score: " + S.final.score + " · Words guessed: " + S.final.words;
     renderOverBoard();
     $("overWord").textContent = S.lastWord ? ({ en: "The word was: ", pt: "A palavra era: ", es: "La palabra era: ", fr: "Le mot était : " }[uiL()]) + (textFor(S.lastWord, myLang) || S.lastWord.en) : "";
-    $("overRanked").textContent = S.final.teams ? "Versus games are not on the leaderboard." : !S.ranked ? "Casual game (custom lists used): not on the leaderboard."
-      : S.saveState === "saved" ? "Saved to the leaderboard as " + (S.savedName || "your team") + "."
+    $("overRanked").textContent = S.final.teams ? "Versus games are not on the leaderboard."
+      : S.saveState === "saved" ? (S.ranked ? "Saved to the leaderboard as " : "Saved to the casual leaderboard as ") + (S.savedName || "your team") + "."
       : S.saveState === "empty" ? "No words guessed, so nothing was saved to the leaderboard."
       : S.saveState === "error" ? "Couldn't reach the leaderboard to save this game."
       : "Saving to the leaderboard…";
@@ -3601,7 +3601,9 @@ async function loadBoard() {
         continue;
       }
       const names = String(x.players || "").split(" + ").filter(Boolean).map(esc).join(" · ");
-      rowsHtml.push("<details class=\"lb-item\"><summary class=\"lb-row\">" + rank + "<span class=\"lb-team\">" + esc(x.team) + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>");
+      const LBL = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", casual: "Casual" };
+      const tag = ($("boardList2").value === "all" || $("boardMode").value === "all") ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (LBL[x.list] || "") + "</small>" + ($("boardMode").value === "all" ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (x.play === "rotate" ? "Pass the pen" : "One artist") + "</small>" : "") : "";
+      rowsHtml.push("<details class=\"lb-item\"><summary class=\"lb-row\">" + rank + "<span class=\"lb-team\">" + esc(x.team) + tag + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>");
     }
     list.innerHTML = "<div class=\"lb\"><div class=\"lb-row lb-head\"><span></span><span>Team</span><span class=\"lb-num\">Points</span><span class=\"lb-num\">Words</span><span class=\"lb-num\">Skips</span></div>" + rowsHtml.join("") + "</div>" + (j.rows.length ? "" : "<p class=\"muted\">No ranked games yet.</p>");
   } catch (e) {
@@ -3623,7 +3625,7 @@ async function maybeClaim() {
 }
 function renderOverBoard() {
   const box = $("overBoard"), r0 = S.result;
-  if (!S.ranked || !r0) { box.classList.add("hidden"); box.innerHTML = ""; return; }
+  if (!r0) { box.classList.add("hidden"); box.innerHTML = ""; return; }
   maybeClaim();
   const mine = claimed[r0.id];
   const r = (mine && typeof mine === "object") ? Object.assign({}, r0, { prevBest: mine.prevBest }) : r0;
@@ -3647,7 +3649,7 @@ function renderOverBoard() {
 }
 async function autoSave() {
   const f = S.final;
-  if (!S.ranked) { S.saveState = "casual"; return; }
+  if (f && f.teams) { S.saveState = "casual"; return; }
   if (!f || !f.words) { S.saveState = "empty"; return; }
   S.saveState = "saving";
   try {
@@ -3656,7 +3658,7 @@ async function autoSave() {
     const r = await fetch("/api/scores", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ team, score: f.score, words: f.words, skips: f.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one", list: S.listKey || "general" })
+      body: JSON.stringify({ team, score: f.score, words: f.words, skips: f.skips, players: S.players.map(p => p.name).join(" + "), mode: S.mode, play: S.turnMode === "rotate" ? "rotate" : "one", list: S.ranked ? (S.listKey || "general") : "casual" })
     });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json().catch(() => ({}));
@@ -4105,13 +4107,18 @@ renderTiles();
     ["Host decides ✓", "O anfitrião decide ✓", "El anfitrión decide ✓", "L'hôte décide ✓"],
     ["+ Create a new word list", "+ Criar uma nova lista de palavras", "+ Crear una nueva lista de palabras", "+ Créer une nouvelle liste de mots"],
     ["Find lists from others", "Encontrar listas de outros", "Buscar listas de otros", "Trouver des listes d'autres joueurs"],
-    ["Pick one ranked list. Custom lists are casual and don't count for the leaderboard.", "Escolha uma lista ranqueada. Listas personalizadas são casuais e não contam para o ranking.", "Elige una lista clasificatoria. Las listas personalizadas son casuales y no cuentan para la clasificación.", "Choisissez une liste classée. Les listes personnalisées sont décontractées et ne comptent pas pour le classement."],
+    ["Pick one ranked list. Custom lists are casual and go on the Casual leaderboard.", "Escolha uma lista ranqueada. Listas personalizadas são casuais e vão para o ranking Casual.", "Elige una lista clasificatoria. Las listas personalizadas son casuales y van a la clasificación Casual.", "Choisissez une liste classée. Les listes personnalisées sont décontractées et vont au classement Décontracté."],
     ["ranked", "ranqueada", "clasificatoria", "classée"],
     ["Leaderboard", "Ranking", "Clasificación", "Classement"],
     ["Leaderboard mode", "Modo do ranking", "Modo de la clasificación", "Mode du classement"],
     ["Leaderboard word list", "Lista de palavras do ranking", "Lista de palabras de la clasificación", "Liste de mots du classement"],
     ["One artist", "Um artista", "Un artista", "Un artiste"],
     ["Pass the pen", "Passe o lápis", "Pasa el lápiz", "Passe le crayon"],
+    ["All modes", "Todos os modos", "Todos los modos", "Tous les modes"],
+    ["All lists", "Todas as listas", "Todas las listas", "Toutes les listes"],
+    ["Casual (custom lists)", "Casual (listas personalizadas)", "Casual (listas personalizadas)", "Décontracté (listes personnalisées)"],
+    ["Casual", "Casual", "Casual", "Décontracté"],
+    ["Saved to the casual leaderboard as {x}.", "Salvo no ranking casual como {x}.", "Guardado en la clasificación casual como {x}.", "Enregistré au classement décontracté sous {x}."],
     ["General", "Geral", "General", "Général"],
     ["Animals", "Animais", "Animales", "Animaux"],
     ["Food and drink", "Comidas e bebidas", "Comida y bebida", "Nourriture et boissons"],
@@ -4669,7 +4676,7 @@ renderTiles();
       const r = await fetch("/api/scores?action=me");
       if (!r.ok) return;
       const j = await r.json();
-      const PLAY = { one: "One artist", rotate: "Pass the pen" }, LIST = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions" };
+      const PLAY = { one: "One artist", rotate: "Pass the pen" }, LIST = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", casual: "Casual" };
       const sp = t => "<span>" + t + "</span>";
       const rows = j.boards.map(b => "<div class=\"ob-row\"><span class=\"ob-team\">" + sp(PLAY[b.play]) + " · " + sp(LIST[b.list]) + "</span><b>" + b.best + " " + sp("pts") + " · #" + b.rank + "</b></div>").join("");
       box.innerHTML = "<div class=\"section-title\" style=\"margin-top:12px\">" + sp("Your records") + "</div><p>" + j.games + " " + sp("games") + " · " + j.words + " " + sp("words") + "</p>" + (rows || "<p>" + sp("No ranked games yet.") + "</p>");

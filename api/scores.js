@@ -3,6 +3,8 @@ const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
 
 const LISTS = ["general", "animals", "food", "actions"];
+// Games played with custom word lists are saved too, on their own "casual" board.
+const SAVE_LISTS = [...LISTS, "casual"];
 let sql = null;
 let ready = null;
 
@@ -81,10 +83,15 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === "GET") {
-      const play = (req.query && req.query.play) === "rotate" ? "rotate" : "one";
-      const list = LISTS.includes(req.query && req.query.list) ? req.query.list : "general";
-      const rows = await q`SELECT team, score, words, skips, players, mode FROM easysketch_scores
-        WHERE play = ${play} AND list = ${list} ORDER BY score DESC, created_at ASC LIMIT 20`;
+      // play: "one" | "rotate" | anything else = all modes.
+      // list: a word list, "casual", or anything else = every ranked list together (the global board).
+      const qp = req.query && req.query.play, ql = req.query && req.query.list;
+      const play = qp === "rotate" || qp === "one" ? qp : null;
+      const list = SAVE_LISTS.includes(ql) ? ql : null;
+      const rows = await q`SELECT team, score, words, skips, players, mode, play, list FROM easysketch_scores
+        WHERE (${play}::text IS NULL OR play = ${play})
+          AND (CASE WHEN ${list}::text IS NULL THEN list <> 'casual' ELSE list = ${list} END)
+        ORDER BY score DESC, created_at ASC LIMIT 20`;
       return res.status(200).json({ rows });
     }
 
@@ -115,7 +122,7 @@ module.exports = async (req, res) => {
       const skips = Math.round(Number(b.skips));
       const mode = b.mode === "mixed" ? "mixed" : "same";
       const play = b.play === "rotate" ? "rotate" : "one";
-      const list = LISTS.includes(b.list) ? b.list : "general";
+      const list = SAVE_LISTS.includes(b.list) ? b.list : "general";
       if (!team) return res.status(400).json({ error: "Type a team name first." });
       if (![score, words, skips].every(n => Number.isFinite(n) && Math.abs(n) <= 100000)) {
         return res.status(400).json({ error: "Bad score." });
