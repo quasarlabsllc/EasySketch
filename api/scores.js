@@ -2,7 +2,7 @@
 const crypto = require("crypto");
 const { neon } = require("@neondatabase/serverless");
 
-const LISTS = ["general", "animals", "food", "actions"];
+const LISTS = ["general", "animals", "food", "actions", "locations", "jobs"];
 // Games played with custom word lists are saved too, on their own "casual" board.
 const SAVE_LISTS = [...LISTS, "casual"];
 let sql = null;

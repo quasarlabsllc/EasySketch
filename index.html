@@ -409,7 +409,7 @@ body.rm #bellBtn.ring svg{animation:none}
   <div class="home-col">
   <div class="card lbcard">
     <div class="section-title">Leaderboard</div>
-    <div class="boardsel"><select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="all" selected>All modes</option><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><select id="boardList2" class="boardmode" aria-label="Leaderboard word list"><option value="all" selected>All lists</option><option value="general">General</option><option value="animals">Animals</option><option value="food">Food and drink</option><option value="actions">Actions</option><option value="casual">Casual (custom lists)</option></select></div>
+    <div class="boardsel"><select id="boardMode" class="boardmode" aria-label="Leaderboard mode"><option value="all" selected>All modes</option><option value="one">One artist</option><option value="rotate">Pass the pen</option></select><select id="boardList2" class="boardmode" aria-label="Leaderboard word list"><option value="general" selected>General</option><option value="animals">Animals</option><option value="food">Food and drink</option><option value="actions">Actions</option><option value="locations">Locations</option><option value="jobs">Jobs</option><option value="all">All lists (overall)</option><option value="casual">Casual (custom lists)</option></select></div>
     <div id="boardList"></div>
   </div>
 
@@ -1152,7 +1152,99 @@ concert|show|19|20
 movie|filme|16|16
 theater|teatro|19|19
 marathon|maratona|21|21
-race|corrida|16|16`;
+race|corrida|16|16
+Brazil|Brasil|22|22
+Japan|Japão|22|22
+Italy|Itália|22|22
+Egypt|Egito|21|21
+Mexico|México|22|22
+Australia|Austrália|22|22
+Eiffel Tower|Torre Eiffel|17|17
+Statue of Liberty|Estátua da Liberdade|20|21
+Great Wall|Muralha da China|21|21
+Taj Mahal|Taj Mahal|22|22
+Big Ben|Big Ben|20|20
+Colosseum|Coliseu|22|22
+Golden Gate Bridge|Ponte Golden Gate|24|24
+Leaning Tower of Pisa|Torre de Pisa|22|22
+Mount Everest|Monte Everest|21|21
+Niagara Falls|Cataratas do Niágara|23|23
+Christ the Redeemer|Cristo Redentor|22|22
+Grand Canyon|Grand Canyon|23|23
+Paris|Paris|22|22
+New York|Nova York|22|22
+Rio de Janeiro|Rio de Janeiro|24|24
+London|Londres|22|22
+Venice|Veneza|21|21
+Las Vegas|Las Vegas|23|23
+Earth|Terra|14|14
+Mars|Marte|15|15
+Saturn|Saturno|14|14
+Jupiter|Júpiter|17|17
+North Pole|Polo Norte|20|20
+Antarctica|Antártida|24|24
+chef|cozinheiro|15|15
+barber|barbeiro|16|16
+plumber|encanador|17|17
+librarian|bibliotecário|22|22
+lifeguard|salva-vidas|20|21
+photographer|fotógrafo|17|17
+cowboy|vaqueiro|14|14
+sailor|marinheiro|15|15
+magician|mágico|16|16
+carpenter|carpinteiro|17|17
+vet|veterinário|19|19
+mail carrier|carteiro|17|17
+lizard|lagarto|14|14
+ostrich|avestruz|17|17
+toucan|tucano|16|16
+sloth|preguiça|18|18
+pelican|pelicano|17|17
+porcupine|porco-espinho|20|20
+mosquito|mosquito|15|15
+turkey|peru|14|14
+polar bear|urso-polar|15|15
+stingray|arraia|21|21
+orca|orca|15|15
+bison|bisão|17|17
+sushi|sushi|14|14
+taco|taco|14|14
+pretzel|pretzel|16|16
+croissant|croissant|17|17
+lasagna|lasanha|18|18
+milkshake|milkshake|17|17
+lemonade|limonada|16|16
+marshmallow|marshmallow|18|18
+brownie|brownie|16|16
+burrito|burrito|15|15
+pomegranate|romã|22|22
+ketchup|ketchup|15|15
+crawl|engatinhar|16|16
+stretch|alongar|17|17
+bounce|quicar|17|17
+march|marchar|18|18
+salute|saudar|15|15
+bow|reverenciar|19|19
+knock|bater à porta|17|17
+write|escrever|14|14
+sew|costurar|17|17
+pour|despejar|18|18
+chop|picar|19|19
+stir|mexer|19|19
+lantern|lampião|16|16
+mailbox|caixa de correio|18|18
+binoculars|binóculos|19|19
+hammock|rede|18|18
+microscope|microscópio|19|19
+vase|vaso|15|15
+stairs|escadaria|15|15
+trash can|lixeira|15|15
+violin|violino|16|16
+trumpet|trompete|16|16
+crayon|giz de cera|16|16
+snowboard|snowboard|19|19
+surfboard|prancha de surfe|19|19
+fishing rod|vara de pescar|20|20`;
 const ES_RAW = `dog|perro
 cat|gato
 sun|sol
@@ -1724,7 +1816,99 @@ concert|concierto
 movie|película
 theater|teatro
 marathon|maratón
-race|carrera`;
+race|carrera
+Brazil|Brasil
+Japan|Japón
+Italy|Italia
+Egypt|Egipto
+Mexico|México
+Australia|Australia
+Eiffel Tower|Torre Eiffel
+Statue of Liberty|Estatua de la Libertad
+Great Wall|Gran Muralla China
+Taj Mahal|Taj Mahal
+Big Ben|Big Ben
+Colosseum|Coliseo
+Golden Gate Bridge|Puente Golden Gate
+Leaning Tower of Pisa|Torre de Pisa
+Mount Everest|Monte Everest
+Niagara Falls|Cataratas del Niágara
+Christ the Redeemer|Cristo Redentor
+Grand Canyon|Gran Cañón
+Paris|París
+New York|Nueva York
+Rio de Janeiro|Río de Janeiro
+London|Londres
+Venice|Venecia
+Las Vegas|Las Vegas
+Earth|Tierra
+Mars|Marte
+Saturn|Saturno
+Jupiter|Júpiter
+North Pole|Polo Norte
+Antarctica|Antártida
+chef|cocinero
+barber|barbero
+plumber|plomero
+librarian|bibliotecario
+lifeguard|salvavidas
+photographer|fotógrafo
+cowboy|vaquero
+sailor|marinero
+magician|mago
+carpenter|carpintero
+vet|veterinario
+mail carrier|cartero
+lizard|lagarto
+ostrich|avestruz
+toucan|tucán
+sloth|perezoso
+pelican|pelícano
+porcupine|puercoespín
+mosquito|mosquito
+turkey|pavo
+polar bear|oso polar
+stingray|mantarraya
+orca|orca
+bison|bisonte
+sushi|sushi
+taco|taco
+pretzel|pretzel
+croissant|croissant
+lasagna|lasaña
+milkshake|malteada
+lemonade|limonada
+marshmallow|malvavisco
+brownie|brownie
+burrito|burrito
+pomegranate|granada
+ketchup|ketchup
+crawl|gatear
+stretch|estirarse
+bounce|rebotar
+march|marchar
+salute|saludar
+bow|inclinarse
+knock|tocar la puerta
+write|escribir
+sew|coser
+pour|servir
+chop|picar
+stir|revolver
+lantern|farol
+mailbox|buzón
+binoculars|binoculares
+hammock|hamaca
+microscope|microscopio
+vase|jarrón
+stairs|escaleras
+trash can|basurero
+violin|violín
+trumpet|trompeta
+crayon|crayón
+snowboard|snowboard
+surfboard|tabla de surf
+fishing rod|caña de pescar`;
 const FR_RAW = `dog|chien
 cat|chat
 sun|soleil
@@ -2296,7 +2480,99 @@ concert|concert
 movie|film
 theater|théâtre
 marathon|marathon
-race|course`;
+race|course
+Brazil|Brésil
+Japan|Japon
+Italy|Italie
+Egypt|Égypte
+Mexico|Mexique
+Australia|Australie
+Eiffel Tower|tour Eiffel
+Statue of Liberty|statue de la Liberté
+Great Wall|Grande Muraille de Chine
+Taj Mahal|Taj Mahal
+Big Ben|Big Ben
+Colosseum|Colisée
+Golden Gate Bridge|pont du Golden Gate
+Leaning Tower of Pisa|tour de Pise
+Mount Everest|mont Everest
+Niagara Falls|chutes du Niagara
+Christ the Redeemer|Christ Rédempteur
+Grand Canyon|Grand Canyon
+Paris|Paris
+New York|New York
+Rio de Janeiro|Rio de Janeiro
+London|Londres
+Venice|Venise
+Las Vegas|Las Vegas
+Earth|Terre
+Mars|Mars
+Saturn|Saturne
+Jupiter|Jupiter
+North Pole|pôle Nord
+Antarctica|Antarctique
+chef|cuisinier
+barber|coiffeur
+plumber|plombier
+librarian|bibliothécaire
+lifeguard|sauveteur
+photographer|photographe
+cowboy|cow-boy
+sailor|marin
+magician|magicien
+carpenter|menuisier
+vet|vétérinaire
+mail carrier|facteur
+lizard|lézard
+ostrich|autruche
+toucan|toucan
+sloth|paresseux
+pelican|pélican
+porcupine|porc-épic
+mosquito|moustique
+turkey|dinde
+polar bear|ours polaire
+stingray|raie
+orca|orque
+bison|bison
+sushi|sushi
+taco|taco
+pretzel|bretzel
+croissant|croissant
+lasagna|lasagnes
+milkshake|milk-shake
+lemonade|citronnade
+marshmallow|guimauve
+brownie|brownie
+burrito|burrito
+pomegranate|grenade
+ketchup|ketchup
+crawl|ramper
+stretch|s'étirer
+bounce|rebondir
+march|défiler
+salute|saluer
+bow|s'incliner
+knock|frapper
+write|écrire
+sew|coudre
+pour|verser
+chop|hacher
+stir|remuer
+lantern|lanterne
+mailbox|boîte aux lettres
+binoculars|jumelles
+hammock|hamac
+microscope|microscope
+vase|vase
+stairs|escaliers
+trash can|poubelle
+violin|violon
+trumpet|trompette
+crayon|crayon
+snowboard|snowboard
+surfboard|planche de surf
+fishing rod|canne à pêche`;
 const FR = Object.fromEntries(FR_RAW.trim().split("\n").map(l => l.split("|")));
 const ES = Object.fromEntries(ES_RAW.trim().split("\n").map(l => l.split("|")));
 const WORDS = RAW.trim().split("\n").map(l => {
@@ -2305,9 +2581,11 @@ const WORDS = RAW.trim().split("\n").map(l => {
 });
 const LIST_DEFS = [
   { key: "general", name: "General" },
-  { key: "animals", name: "Animals", en: new Set(["dog", "cat", "fish", "cow", "pig", "duck", "frog", "horse", "bear", "bee", "lion", "snake", "zebra", "spider", "monkey", "whale", "owl", "shark", "eagle", "turtle", "crab", "penguin", "butterfly", "dolphin", "giraffe", "elephant", "octopus", "kangaroo", "dinosaur", "armadillo", "chameleon", "bird", "mouse", "rabbit", "sheep", "goat", "chicken", "snail", "ant", "worm", "bat", "wolf", "fox", "deer", "camel", "squirrel", "hippo", "rhinoceros", "crocodile", "tiger", "leopard", "cheetah", "panda", "gorilla", "parrot", "peacock", "swan", "flamingo", "seal", "walrus", "jellyfish", "starfish", "seahorse", "lobster", "shrimp", "scorpion", "ladybug", "dragonfly", "caterpillar", "hedgehog", "skunk", "raccoon", "beaver", "otter", "moose", "donkey", "rooster", "goose", "pigeon", "hamster", "bull", "llama", "koala"]) },
-  { key: "food", name: "Food and drink", en: new Set(["apple", "pizza", "bread", "cake", "milk", "pear", "rice", "soup", "orange", "banana", "cheese", "corn", "grapes", "coconut", "tomato", "hamburger", "carrot", "lemon", "cherry", "cookie", "ice cream", "strawberry", "popcorn", "mushroom", "sandwich", "donut", "watermelon", "pineapple", "avocado", "egg", "potato", "onion", "garlic", "honey", "butter", "salad", "pancake", "coffee", "broccoli", "pumpkin", "pepper", "peach", "plum", "mango", "kiwi", "blueberry", "raspberry", "cucumber", "lettuce", "cabbage", "peas", "beans", "eggplant", "sausage", "bacon", "steak", "fried egg", "hot dog", "french fries", "noodles", "spaghetti", "cereal", "waffle", "toast", "jam", "chocolate", "candy", "lollipop", "cupcake", "pie", "juice", "tea", "sugar", "salt", "olive", "peanut", "walnut"]) },
-  { key: "actions", name: "Actions", en: new Set(["read", "swim", "jump", "laugh", "kiss", "dance", "sing", "cry", "wash", "run", "hug", "cook", "sleep", "climb", "throw", "paint", "push", "whisper", "sneeze", "yawn", "wink", "snore", "eat", "drink", "walk", "fall", "kick", "sit", "open", "clap", "point", "carry", "dig", "fight", "surf", "ski", "skate", "drive", "blow", "brush teeth", "take a photo", "talk", "listen", "think", "hide", "shout", "tickle", "knit", "juggle", "fishing"]) }
+  { key: "animals", name: "Animals", en: new Set(["dog", "cat", "fish", "cow", "pig", "duck", "frog", "horse", "bear", "bee", "lion", "snake", "zebra", "spider", "monkey", "whale", "owl", "shark", "eagle", "turtle", "crab", "penguin", "butterfly", "dolphin", "giraffe", "elephant", "octopus", "kangaroo", "dinosaur", "armadillo", "chameleon", "bird", "mouse", "rabbit", "sheep", "goat", "chicken", "snail", "ant", "worm", "bat", "wolf", "fox", "deer", "camel", "squirrel", "hippo", "rhinoceros", "crocodile", "tiger", "leopard", "cheetah", "panda", "gorilla", "parrot", "peacock", "swan", "flamingo", "seal", "walrus", "jellyfish", "starfish", "seahorse", "lobster", "shrimp", "scorpion", "ladybug", "dragonfly", "caterpillar", "hedgehog", "skunk", "raccoon", "beaver", "otter", "moose", "donkey", "rooster", "goose", "pigeon", "hamster", "bull", "llama", "koala", "lizard", "ostrich", "toucan", "sloth", "pelican", "porcupine", "mosquito", "turkey", "polar bear", "stingray", "orca", "bison"]) },
+  { key: "food", name: "Food and drink", en: new Set(["apple", "pizza", "bread", "cake", "milk", "pear", "rice", "soup", "orange", "banana", "cheese", "corn", "grapes", "coconut", "tomato", "hamburger", "carrot", "lemon", "cherry", "cookie", "ice cream", "strawberry", "popcorn", "mushroom", "sandwich", "donut", "watermelon", "pineapple", "avocado", "egg", "potato", "onion", "garlic", "honey", "butter", "salad", "pancake", "coffee", "broccoli", "pumpkin", "pepper", "peach", "plum", "mango", "kiwi", "blueberry", "raspberry", "cucumber", "lettuce", "cabbage", "peas", "beans", "eggplant", "sausage", "bacon", "steak", "fried egg", "hot dog", "french fries", "noodles", "spaghetti", "cereal", "waffle", "toast", "jam", "chocolate", "candy", "lollipop", "cupcake", "pie", "juice", "tea", "sugar", "salt", "olive", "peanut", "walnut", "sushi", "taco", "pretzel", "croissant", "lasagna", "milkshake", "lemonade", "marshmallow", "brownie", "burrito", "pomegranate", "ketchup"]) },
+  { key: "actions", name: "Actions", en: new Set(["read", "swim", "jump", "laugh", "kiss", "dance", "sing", "cry", "wash", "run", "hug", "cook", "sleep", "climb", "throw", "paint", "push", "whisper", "sneeze", "yawn", "wink", "snore", "eat", "drink", "walk", "fall", "kick", "sit", "open", "clap", "point", "carry", "dig", "fight", "surf", "ski", "skate", "drive", "blow", "brush teeth", "take a photo", "talk", "listen", "think", "hide", "shout", "tickle", "knit", "juggle", "fishing", "crawl", "stretch", "bounce", "march", "salute", "bow", "knock", "write", "sew", "pour", "chop", "stir"]) },
+  { key: "locations", name: "Locations", en: new Set(["Brazil", "Japan", "Italy", "Egypt", "Mexico", "Australia", "Eiffel Tower", "Statue of Liberty", "Great Wall", "Taj Mahal", "Big Ben", "Colosseum", "Golden Gate Bridge", "Leaning Tower of Pisa", "Mount Everest", "Niagara Falls", "Christ the Redeemer", "Grand Canyon", "Paris", "New York", "Rio de Janeiro", "London", "Venice", "Las Vegas", "Earth", "Mars", "Saturn", "Jupiter", "North Pole", "Antarctica", "pyramid", "island", "beach", "desert", "waterfall", "volcano", "mountain", "ocean", "castle", "lighthouse", "planet", "galaxy", "cave", "forest", "lake", "river", "valley", "iceberg"]) },
+  { key: "jobs", name: "Jobs", en: new Set(["chef", "barber", "plumber", "librarian", "lifeguard", "photographer", "cowboy", "sailor", "magician", "carpenter", "vet", "mail carrier", "doctor", "farmer", "firefighter", "police officer", "astronaut", "teacher", "nurse", "dentist", "judge", "pilot", "singer", "painter", "scientist", "mechanic", "waiter", "baker", "soldier", "detective"]) },
 ];
 const listWords = key => { const d = LIST_DEFS.find(x => x.key === key); return d && d.en ? WORDS.filter(w => d.en.has(w.en)) : WORDS; };
 let rankedKey = "general";
@@ -3601,7 +3879,7 @@ async function loadBoard() {
         continue;
       }
       const names = String(x.players || "").split(" + ").filter(Boolean).map(esc).join(" · ");
-      const LBL = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", casual: "Casual" };
+      const LBL = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", locations: "Locations", jobs: "Jobs", casual: "Casual" };
       const tag = ($("boardList2").value === "all" || $("boardMode").value === "all") ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (LBL[x.list] || "") + "</small>" + ($("boardMode").value === "all" ? " <small class=\"muted\">·</small> <small class=\"muted\">" + (x.play === "rotate" ? "Pass the pen" : "One artist") + "</small>" : "") : "";
       rowsHtml.push("<details class=\"lb-item\"><summary class=\"lb-row\">" + rank + "<span class=\"lb-team\">" + esc(x.team) + tag + "</span><span class=\"lb-num\">" + x.score + "</span><span class=\"lb-num\">" + x.words + "</span><span class=\"lb-num\">" + x.skips + "</span></summary><div class=\"lb-players\">" + (names || "No player names saved") + "</div></details>");
     }
@@ -4114,6 +4392,9 @@ renderTiles();
     ["Leaderboard word list", "Lista de palavras do ranking", "Lista de palabras de la clasificación", "Liste de mots du classement"],
     ["One artist", "Um artista", "Un artista", "Un artiste"],
     ["Pass the pen", "Passe o lápis", "Pasa el lápiz", "Passe le crayon"],
+    ["Locations", "Lugares", "Lugares", "Lieux"],
+    ["Jobs", "Profissões", "Profesiones", "Métiers"],
+    ["All lists (overall)", "Todas as listas (geral)", "Todas las listas (general)", "Toutes les listes (général)"],
     ["All modes", "Todos os modos", "Todos los modos", "Tous les modes"],
     ["All lists", "Todas as listas", "Todas las listas", "Toutes les listes"],
     ["Casual (custom lists)", "Casual (listas personalizadas)", "Casual (listas personalizadas)", "Décontracté (listes personnalisées)"],
@@ -4676,7 +4957,7 @@ renderTiles();
       const r = await fetch("/api/scores?action=me");
       if (!r.ok) return;
       const j = await r.json();
-      const PLAY = { one: "One artist", rotate: "Pass the pen" }, LIST = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", casual: "Casual" };
+      const PLAY = { one: "One artist", rotate: "Pass the pen" }, LIST = { general: "General", animals: "Animals", food: "Food and drink", actions: "Actions", locations: "Locations", jobs: "Jobs", casual: "Casual" };
       const sp = t => "<span>" + t + "</span>";
       const rows = j.boards.map(b => "<div class=\"ob-row\"><span class=\"ob-team\">" + sp(PLAY[b.play]) + " · " + sp(LIST[b.list]) + "</span><b>" + b.best + " " + sp("pts") + " · #" + b.rank + "</b></div>").join("");
       box.innerHTML = "<div class=\"section-title\" style=\"margin-top:12px\">" + sp("Your records") + "</div><p>" + j.games + " " + sp("games") + " · " + j.words + " " + sp("words") + "</p>" + (rows || "<p>" + sp("No ranked games yet.") + "</p>");
