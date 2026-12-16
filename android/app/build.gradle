@@ -48,4 +48,6 @@ android {
 
 dependencies {
     implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+    // Google Play Billing for the website (Digital Goods API). 1.2.0 uses Play Billing Library 8, required by Play.
+    implementation 'com.google.androidbrowserhelper:billing:1.2.0'
 }

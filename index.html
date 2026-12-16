@@ -192,6 +192,9 @@ body.lg .app{zoom:1.12}
 .hdr-btns{display:flex;gap:8px;flex-wrap:wrap}
 .report-fab{position:fixed;right:10px;bottom:8px;z-index:5;background:transparent;border:0;box-shadow:none;color:var(--ink);opacity:.55;font-size:.75rem;font-weight:700;text-decoration:underline;padding:4px 6px;min-height:0;cursor:pointer}
 .report-fab:hover{opacity:1}
+.ad-wrap{margin:14px auto 0;max-width:740px;text-align:center}.ad-label{font-size:.65rem;opacity:.5;text-transform:uppercase;letter-spacing:.08em}
+.ad-box{min-height:60px}.ad-remove{display:inline-block;margin-top:4px;font-size:.78rem;color:var(--ink);opacity:.7}
+.adfree-box{margin:12px 0;padding:12px;border-radius:14px;background:var(--bg)}
 .legal-links{text-align:center;font-size:.8rem;margin:14px 8px 40px}.legal-links a{color:inherit}
 .modal{position:fixed;inset:0;background:rgba(43,45,66,.55);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal-card{background:#fff;border-radius:22px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 5px 0 var(--edge)}
@@ -347,12 +350,19 @@ body.rm #bellBtn.ring svg{animation:none}
       <div style="margin-top:10px"><label>Your drawing colors</label><div id="palRow" class="row" style="gap:6px"></div><button id="palReset" class="alt fit" type="button" style="margin-top:6px">Reset colors</button></div>
       <p id="profMsg" class="muted acct-msg"></p>
       <div id="profStats" class="muted"></div>
+      <div id="adFreeBox" class="adfree-box hidden">
+        <div id="adFreeBuy"><button id="adFreeBtn" class="big" type="button">Remove ads for life <span id="adFreePrice" data-noi18n>$5</span></button>
+          <p class="muted" style="margin:6px 2px 0;font-size:.85rem">One payment, no subscription. Linked to your account, on the website and in the app.</p>
+          <p style="margin:6px 0 0;text-align:center"><a href="#" id="adFreeRestore" class="muted hidden" style="font-size:.8rem">Restore purchase</a></p></div>
+        <p id="adFreeDone" class="hidden" style="margin:0;font-weight:800">No ads on your account. Thank you for supporting Easy Sketch!</p>
+        <p id="adFreeMsg" class="muted acct-msg"></p>
+      </div>
       <div class="row"><button id="profSave" class="fit">Save profile</button><button id="acctOutBtn" class="alt fit">Log out</button><button class="alt fit mClose">Close</button></div>
       <p style="margin:10px 0 0;text-align:center"><a href="#" id="delOpen" class="muted" style="font-size:.8rem">Delete my account</a></p>
     </div>
     <div id="deletePanel" class="hidden">
       <div class="section-title">Delete account</div>
-      <p class="muted">This permanently deletes your account, friends, picture, palette and records. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.</p>
+      <p class="muted">This permanently deletes your account, friends, picture, palette, records and any "No ads for life" purchase. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.</p>
       <div class="stack"><input type="password" id="delPw" placeholder="Your password" autocomplete="current-password"></div>
       <p id="delMsg" class="muted acct-msg"></p>
       <div class="row"><button id="delGo" class="fit" type="button" style="background:#c0392b;color:#fff">Delete my account</button><button id="delCancel" class="alt fit" type="button">Cancel</button></div>
@@ -461,6 +471,7 @@ body.rm #bellBtn.ring svg{animation:none}
   </div>
 
   </div></div>
+  <div id="adHome" class="ad-wrap hidden"><div class="ad-label">Ad</div><div class="ad-box"></div><a href="#" class="ad-remove">Remove ads for life</a></div>
   <p class="legal-links muted"><a href="/privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="/terms.html" target="_blank" rel="noopener">Terms of use</a> · <a href="/delete-account.html" target="_blank" rel="noopener">Delete account</a> · <span data-noi18n style="white-space:nowrap">© 2026 Quasar Labs LLC</span></p>
 </div>
 
@@ -588,6 +599,7 @@ body.rm #bellBtn.ring svg{animation:none}
     <p class="muted" id="overRanked"></p>
     <div id="overBoard" class="hidden" data-noi18n></div>
     <div class="row"><button id="againBtn">Lobby</button><button id="overBoardBtn" class="alt">Leaderboard</button></div>
+    <div id="adOver" class="ad-wrap hidden"><div class="ad-label">Ad</div><div class="ad-box"></div><a href="#" class="ad-remove">Remove ads for life</a></div>
   </div>
 </div>
 </div>
@@ -4805,7 +4817,7 @@ renderTiles();
     ["Link copied", "Link copiado", "Enlace copiado", "Lien copié"],
     ["Delete account", "Excluir conta", "Eliminar cuenta", "Supprimer le compte"],
     ["Delete my account", "Excluir minha conta", "Eliminar mi cuenta", "Supprimer mon compte"],
-    ["This permanently deletes your account, friends, picture, palette and records. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.", "Isso exclui permanentemente sua conta, amigos, foto, paleta e recordes. As entradas do ranking permanecem, mas não ficam mais ligadas a você. Não dá para desfazer.", "Esto elimina para siempre tu cuenta, amigos, foto, paleta y récords. Las entradas del ranking se quedan, pero ya no estarán vinculadas a ti. No se puede deshacer.", "Cela supprime définitivement votre compte, vos amis, votre photo, votre palette et vos records. Les entrées du classement restent, mais ne sont plus liées à vous. Impossible d'annuler."],
+    ["This permanently deletes your account, friends, picture, palette, records and any \"No ads for life\" purchase. Leaderboard entries stay, but they are not linked to you any more. This cannot be undone.", "Isso exclui permanentemente sua conta, amigos, foto, paleta, recordes e qualquer compra de \"Sem anúncios para sempre\". As entradas do ranking permanecem, mas não ficam mais ligadas a você. Não dá para desfazer.", "Esto elimina para siempre tu cuenta, amigos, foto, paleta, récords y cualquier compra de \"Sin anuncios para siempre\". Las entradas del ranking se quedan, pero ya no estarán vinculadas a ti. No se puede deshacer.", "Cela supprime définitivement votre compte, vos amis, votre photo, votre palette, vos records et tout achat « Sans pub à vie ». Les entrées du classement restent, mais ne sont plus liées à vous. Impossible d'annuler."],
     ["Your password", "Sua senha", "Tu contraseña", "Votre mot de passe"],
     ["Crop your picture", "Recorte sua foto", "Recorta tu foto", "Recadrez votre photo"],
     ["Drag the picture to move it. Use the slider to zoom. The circle is what others will see.", "Arraste a foto para movê-la. Use o controle para ampliar. O círculo é o que os outros verão.", "Arrastra la foto para moverla. Usa el control para acercar. El círculo es lo que verán los demás.", "Faites glisser la photo pour la déplacer. Utilisez le curseur pour zoomer. Le cercle est ce que les autres verront."],
@@ -4826,6 +4838,18 @@ renderTiles();
     ["away", "ausente", "ausente", "absent"],
     ["Privacy policy", "Política de privacidade", "Política de privacidad", "Politique de confidentialité"],
     ["Terms of use", "Termos de uso", "Términos de uso", "Conditions d'utilisation"],
+    ["Ad", "Anúncio", "Anuncio", "Pub"],
+    ["Remove ads for life", "Remover anúncios para sempre", "Quitar anuncios para siempre", "Supprimer les pubs à vie"],
+    ["One payment, no subscription. Linked to your account, on the website and in the app.", "Um pagamento, sem assinatura. Vinculado à sua conta, no site e no app.", "Un solo pago, sin suscripción. Vinculado a tu cuenta, en la web y en la app.", "Un seul paiement, sans abonnement. Lié à votre compte, sur le site et dans l'appli."],
+    ["Restore purchase", "Restaurar compra", "Restaurar compra", "Restaurer l'achat"],
+    ["No ads on your account. Thank you for supporting Easy Sketch!", "Sem anúncios na sua conta. Obrigado por apoiar o Easy Sketch!", "Sin anuncios en tu cuenta. ¡Gracias por apoyar Easy Sketch!", "Plus de pubs sur votre compte. Merci de soutenir Easy Sketch !"],
+    ["Sign in or make a free account first, so your purchase is saved to your account.", "Entre ou crie uma conta grátis primeiro, para a compra ficar salva na sua conta.", "Inicia sesión o crea una cuenta gratis primero, para que la compra quede en tu cuenta.", "Connectez-vous ou créez un compte gratuit d'abord, pour que l'achat soit lié à votre compte."],
+    ["Opening checkout…", "Abrindo o pagamento…", "Abriendo el pago…", "Ouverture du paiement…"],
+    ["Checking your purchase…", "Verificando sua compra…", "Verificando tu compra…", "Vérification de votre achat…"],
+    ["Payment was cancelled. You were not charged.", "Pagamento cancelado. Nada foi cobrado.", "Pago cancelado. No se te cobró nada.", "Paiement annulé. Vous n'avez pas été débité."],
+    ["Your payment is still processing. Ads will turn off as soon as it goes through.", "Seu pagamento ainda está sendo processado. Os anúncios somem assim que for aprovado.", "Tu pago aún se está procesando. Los anuncios desaparecerán en cuanto se apruebe.", "Votre paiement est en cours. Les pubs disparaîtront dès qu'il sera validé."],
+    ["No purchase found on this phone.", "Nenhuma compra encontrada neste celular.", "No se encontró ninguna compra en este teléfono.", "Aucun achat trouvé sur ce téléphone."],
+    ["Payments are not set up yet.", "Os pagamentos ainda não estão configurados.", "Los pagos aún no están configurados.", "Les paiements ne sont pas encore configurés."],
     ["Report a problem", "Relatar um problema", "Reportar un problema", "Signaler un problème"],
     ["Tell us what went wrong. We attach the last few guesses and the game settings so we can find it.", "Conte o que deu errado. Anexamos os últimos palpites e as configurações do jogo para encontrarmos o problema.", "Cuéntanos qué salió mal. Adjuntamos los últimos intentos y los ajustes del juego para encontrarlo.", "Dites-nous ce qui s'est mal passé. Nous joignons les dernières réponses et les réglages de la partie pour trouver le problème."],
     ["What happened?", "O que aconteceu?", "¿Qué pasó?", "Que s'est-il passé ?"],
@@ -5816,6 +5840,167 @@ renderTiles();
   }
   setInterval(sync, 4000);
   document.addEventListener("visibilitychange", sync);
+})();
+</script>
+<script>
+// Ads and "no ads for life". Ads are Google AdSense banners on the home screen and the game-over screen,
+// never during drawing or guessing. They stay off until ADS.client is filled in, and never show on an
+// ad-free account. The purchase uses Stripe Checkout on the website and Google Play Billing inside the
+// Android app (Digital Goods API), and is linked to the player's account either way.
+(() => {
+  const ADS = {
+    client: "",       // AdSense publisher ID, e.g. "ca-pub-1234567890123456"
+    homeSlot: "",     // ad unit ID for the home screen banner (AdSense > Ads > By ad unit > Display ads)
+    overSlot: "",     // ad unit ID for the game-over banner
+  };
+  const PRODUCT = "ad_free_lifetime";
+  const PLAY = "https://play.google.com/billing";
+  const $ = id => document.getElementById(id);
+
+  // Inside the Play app the page is opened by the app (referrer android-app://...). sessionStorage is used
+  // because the app shares Chrome's storage with the normal browser, but not its tabs.
+  try { if (/^android-app:\/\/com\.quasarlabs\.easysketch/.test(document.referrer)) sessionStorage.setItem("es_app", "1"); } catch (e) {}
+  const inApp = () => { try { return sessionStorage.getItem("es_app") === "1"; } catch (e) { return false; } };
+
+  let cfg = { stripe: false, play: false }, dgs = null, known = false;
+  const user = () => window.esUser || null;
+  const adFree = () => !!(user() && user().adFree);
+  const msg = t => { $("adFreeMsg").textContent = t || ""; };
+
+  async function post(action, body) {
+    const r = await fetch("/api/purchase?action=" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "Something went wrong.");
+    return j;
+  }
+  function setAdFree(on) {
+    if (!on || !user()) return;
+    user().adFree = true;   // window.esUser is the account object, so the change sticks until the next reload
+    render();
+  }
+
+  // ---- ads ----
+  let adLoaded = false;
+  const lastFill = {};
+  function loadAdScript() {
+    if (adLoaded) return;
+    adLoaded = true;
+    const sc = document.createElement("script");
+    sc.async = true; sc.crossOrigin = "anonymous";
+    sc.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(ADS.client);
+    document.head.appendChild(sc);
+  }
+  function fill(wrapId, slot) {
+    const wrap = $(wrapId);
+    const want = known && ADS.client && slot && !adFree();
+    wrap.classList.toggle("hidden", !want);
+    if (!want || wrap.offsetParent === null) return;   // AdSense can't size an ad in a hidden box
+    if (lastFill[wrapId] && Date.now() - lastFill[wrapId] < 60000) return;
+    lastFill[wrapId] = Date.now();
+    loadAdScript();
+    const box = wrap.querySelector(".ad-box");
+    box.innerHTML = "";
+    const ins = document.createElement("ins");
+    ins.className = "adsbygoogle";
+    ins.style.display = "block";
+    ins.setAttribute("data-ad-client", ADS.client);
+    ins.setAttribute("data-ad-slot", slot);
+    ins.setAttribute("data-ad-format", "auto");
+    ins.setAttribute("data-full-width-responsive", "true");
+    box.appendChild(ins);
+    try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+  }
+  function renderAds() { fill("adHome", ADS.homeSlot); fill("adOver", ADS.overSlot); }
+  // Fill each banner when its screen appears.
+  const watch = id => new MutationObserver(renderAds).observe($(id), { attributes: true, attributeFilter: ["class"] });
+  ["setup", "overBox"].forEach(watch);
+  document.querySelectorAll(".ad-remove").forEach(a => a.onclick = e => {
+    e.preventDefault();
+    if (user()) window.esOpenMenu("profilePanel");
+    else { window.esOpenMenu("welcomePanel"); }
+  });
+
+  // ---- purchase box in the profile ----
+  async function setupPlay() {
+    if (!inApp() || dgs || !("getDigitalGoodsService" in window)) return;
+    try {
+      dgs = await window.getDigitalGoodsService(PLAY);
+      const [d] = await dgs.getDetails([PRODUCT]);
+      if (d && d.price) $("adFreePrice").textContent = new Intl.NumberFormat(undefined, { style: "currency", currency: d.price.currency }).format(Number(d.price.value));
+    } catch (e) { dgs = null; }
+    render();
+    restorePlay(true);
+  }
+  const canBuy = () => inApp() ? !!(dgs && cfg.play) : cfg.stripe;
+  function render() {
+    renderAds();
+    const u = user();
+    $("adFreeBox").classList.toggle("hidden", !u || (!adFree() && !canBuy()));
+    $("adFreeBuy").classList.toggle("hidden", adFree());
+    $("adFreeDone").classList.toggle("hidden", !adFree());
+    $("adFreeRestore").classList.toggle("hidden", !inApp());
+  }
+
+  $("adFreeBtn").onclick = async () => {
+    if (!user()) { msg("Sign in or make a free account first, so your purchase is saved to your account."); return; }
+    const btn = $("adFreeBtn");
+    btn.disabled = true; msg("");
+    try {
+      if (inApp()) {
+        if (!dgs) throw new Error("Payments are not set up yet.");
+        const pr = new PaymentRequest([{ supportedMethods: PLAY, data: { sku: PRODUCT } }], { total: { label: "Total", amount: { currency: "USD", value: "0" } } });
+        const resp = await pr.show();
+        msg("Checking your purchase…");
+        try { setAdFree((await post("play", { token: resp.details.purchaseToken })).adFree); await resp.complete("success"); msg(""); }
+        catch (e) { await resp.complete("fail"); throw e; }
+      } else {
+        msg("Opening checkout…");
+        const j = await post("checkout");
+        if (j.adFree) { setAdFree(true); msg(""); }
+        else location.href = j.url;
+      }
+    } catch (e) {
+      if (e && (e.name === "AbortError")) msg("Payment was cancelled. You were not charged.");
+      else msg(e.message);
+    } finally { btn.disabled = false; }
+  };
+
+  async function restorePlay(quiet) {
+    if (!dgs || !user() || adFree()) return;
+    try {
+      const tokens = (await dgs.listPurchases()).filter(p => p.itemId === PRODUCT).map(p => p.purchaseToken);
+      if (!tokens.length) { if (!quiet) msg("No purchase found on this phone."); return; }
+      setAdFree((await post("restore", { tokens })).adFree);
+    } catch (e) { if (!quiet) msg(e.message); }
+  }
+  $("adFreeRestore").onclick = e => { e.preventDefault(); msg(""); restorePlay(false); };
+
+  // Coming back from Stripe Checkout.
+  async function stripeReturn() {
+    const qs = new URLSearchParams(location.search);
+    const st = qs.get("adfree");
+    if (!st) return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    if (st === "cancel") { window.esOpenMenu && user() && window.esOpenMenu("profilePanel"); msg("Payment was cancelled. You were not charged."); return; }
+    const sid = qs.get("session_id");
+    if (!sid) return;
+    try {
+      const j = await post("confirm", { sessionId: sid });
+      setAdFree(j.adFree);
+      if (window.esOpenMenu) window.esOpenMenu("profilePanel");
+      msg(j.pending ? "Your payment is still processing. Ads will turn off as soon as it goes through." : "");
+    } catch (e) { msg(e.message); }
+  }
+
+  let returned = false;
+  document.addEventListener("es-account", () => {
+    known = true;
+    render();
+    if (!returned) { returned = true; stripeReturn(); }
+    restorePlay(true);   // a phone that already bought in the app gets it back silently
+  });
+  setTimeout(() => { if (!known) { known = true; render(); } }, 4000);
+  fetch("/api/purchase?action=config").then(r => r.json()).then(j => { cfg = j || cfg; render(); setupPlay(); }).catch(() => {});
 })();
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));</script>

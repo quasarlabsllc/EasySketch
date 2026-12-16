@@ -32,6 +32,7 @@ function init() {
       await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_status TEXT NOT NULL DEFAULT 'none'`;
       await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_ver INTEGER NOT NULL DEFAULT 0`;
       await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS avatar_at TIMESTAMPTZ`;
+      await q`ALTER TABLE easysketch_users ADD COLUMN IF NOT EXISTS ad_free BOOLEAN NOT NULL DEFAULT false`;
       await q`CREATE TABLE IF NOT EXISTS easysketch_sessions (
         token_hash TEXT PRIMARY KEY,
         user_id BIGINT NOT NULL REFERENCES easysketch_users(id) ON DELETE CASCADE,
@@ -88,6 +89,8 @@ function publicUser(u) {
     // "none", "pending" (waiting for the safety check), "ok" (shown to others) or "rejected"
     picStatus: u.avatar_status || "none",
     picVer: u.avatar_ver || 0,
+    // true after buying "no ads for life" (Stripe on the website or Google Play in the app)
+    adFree: !!u.ad_free,
   };
 }
 
